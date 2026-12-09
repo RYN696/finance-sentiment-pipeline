@@ -16,7 +16,7 @@ News APIs and RSS ─► Normalization and ─► Entity extraction ─► Senti
 
 1. **Collection.** Articles come from the Alpha Vantage News Sentiment API, Marketaux and RSS feeds.
 2. **Normalization.** Articles from every source are mapped to one schema. Exact duplicates are merged, and stories confirmed by several sources are flagged.
-3. **Entity extraction.** Mistral identifies the target company, sector, event and risks for each article.
+3. **Information extraction.** One structured LLM call per article returns every company it names, with its role (subject, investor, competitor…) and the sentiment of the news for that company, plus the events and the risks, each chosen from a fixed list of types. Every item comes with a quote from the article, and the code checks that the quote really appears in the text. Companies are linked to a reference table that gives their ticker and GICS sector.
 4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama.
 5. **RAG vector store.** Articles are split into sentence-level passages and embedded with `BAAI/bge-base-en-v1.5`. The passages are stored in PostgreSQL with pgvector. When retrieving evidence, the article's own passages are excluded, so it cannot cite itself.
 6. **Justifications.** An LLM explains each predicted label, with and without retrieved evidence.
@@ -42,9 +42,11 @@ finance-sentiment-pipeline/
 ├── src/finsent/                # the pipeline, as an installable Python package
 │   ├── config.py               # data paths, model names, PostgreSQL connection
 │   ├── pipeline.py             # orchestrator (python -m finsent.pipeline)
+│   ├── llm.py                  # one client for every LLM provider (Ollama, Groq, Gemini)
+│   ├── reference.py            # followed companies: ticker, GICS sector, name variants
 │   ├── collection/             # Alpha Vantage, Marketaux and RSS collectors
 │   ├── preprocessing/          # normalization, merging and deduplication
-│   ├── extraction/             # entity extraction
+│   ├── extraction/             # structured information extraction and its output schema
 │   ├── sentiment/              # FinBERT, Mistral and Finance-Llama classifiers
 │   ├── justification/          # justification generation, with and without RAG
 │   ├── rag/                    # chunking, PostgreSQL + pgvector store, retrieval
@@ -55,7 +57,7 @@ finance-sentiment-pipeline/
 ├── data/
 │   ├── raw/                    # collected articles
 │   ├── processed/              # normalized articles (articles_canonical.json)
-│   ├── entities/               # extracted entities
+│   ├── entities/               # extracted companies, events and risks
 │   ├── sentiments/             # sentiment results, one file per model
 │   ├── justifications/         # generated justifications
 │   ├── evaluation/             # LLM-judge scores, one file per method
@@ -168,7 +170,7 @@ python -m finsent.collection.rss
 # Normalization -> data/processed/articles_canonical.json
 python -m finsent.preprocessing.normalize
 
-# Entity extraction
+# Information extraction -> data/entities/entities.json
 python -m finsent.extraction.entities
 
 # Sentiment classification -> data/sentiments/
@@ -198,7 +200,7 @@ streamlit run dashboard/app.py
 
 ## Tests
 
-The unit tests cover parsing of model answers, sentence chunking, the LLM client (with a fake HTTP server), resuming runs, the RAG prompt, extraction of the judge's scores and the benchmark metrics. They need no LLM, no API key and no PostgreSQL.
+The unit tests cover parsing of model answers, sentence chunking, the LLM client (with a fake HTTP server), resuming runs, the information extraction (schema, company linking, quote checks), the RAG prompt, extraction of the judge's scores and the benchmark metrics. They need no LLM, no API key and no PostgreSQL.
 
 ```bash
 pip install -e ".[dev]"

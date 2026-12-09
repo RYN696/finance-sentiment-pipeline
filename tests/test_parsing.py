@@ -1,8 +1,6 @@
 import pytest
 
 from finsent.utils.parsing import (
-    clean_risks,
-    extract_field,
     extract_justification,
     extract_label,
     normalize_label,
@@ -57,21 +55,6 @@ def test_extract_justification_missing():
 ])
 def test_normalize_label(label, expected):
     assert normalize_label(label) == expected
-
-
-def test_extract_field():
-    response = "Entreprise: Apple Inc.\nSecteur: Technology\n"
-    assert extract_field(response, "Secteur") == "Technology"
-    assert extract_field(response, "Risques") == ""
-
-
-@pytest.mark.parametrize("text, expected", [
-    ("Aucun", "Aucun"),
-    ("aucun risque identifié", "Aucun"),
-    ("Supply chain delays", "Supply chain delays"),
-])
-def test_clean_risks(text, expected):
-    assert clean_risks(text) == expected
 
 
 def test_strip_markdown():

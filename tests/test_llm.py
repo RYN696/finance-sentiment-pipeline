@@ -116,3 +116,18 @@ def test_get_client_without_api_key(monkeypatch):
 def test_unknown_provider():
     with pytest.raises(llm.LLMError, match="Unknown LLM provider 'openrouter'"):
         llm.get_client("openrouter")
+
+
+def test_json_schema_is_enforced_where_supported(requests_sent):
+    schema = {"type": "object", "properties": {}}
+    llm.generate("p", model="m", provider="ollama", json_schema=schema)
+    llm.generate("p", model="m", provider="groq", json_schema=schema)
+
+    assert requests_sent[0]["response_format"] == {
+        "type": "json_schema", "json_schema": {"name": "response", "schema": schema}}
+    assert requests_sent[1]["response_format"] == {"type": "json_object"}
+
+
+def test_no_response_format_without_schema(requests_sent):
+    llm.generate("p", model="m", provider="ollama")
+    assert "response_format" not in requests_sent[0]

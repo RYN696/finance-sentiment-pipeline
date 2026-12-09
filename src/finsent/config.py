@@ -25,6 +25,9 @@ FINBERT_RESULTS = SENTIMENTS_DIR / "sentiment_finbert.json"
 MISTRAL_RESULTS = SENTIMENTS_DIR / "sentiment_mistral.json"
 FINANCE_LLAMA_RESULTS = SENTIMENTS_DIR / "sentiment_financellama.json"
 
+# Information extraction: companies (role, sentiment), events and risks for each article
+ENTITIES_RESULTS = ENTITIES_DIR / "entities.json"
+
 # Justifications
 FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
 
@@ -39,6 +42,7 @@ MODEL_MISTRAL = os.getenv("MODEL_MISTRAL", "mistral")
 MODEL_LLAMA3 = os.getenv("MODEL_LLAMA3", "llama3.1:8b")
 MODEL_FINANCE_LLAMA = os.getenv("MODEL_FINANCE_LLAMA", "martain7r/finance-llama-8b:q4_k_m")
 MODEL_JUDGE = os.getenv("MODEL_JUDGE", "qwen2.5:7b")
+MODEL_EXTRACTION = os.getenv("MODEL_EXTRACTION", MODEL_MISTRAL)
 MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
 
 # Temperature 0 makes the model pick the most likely token each time, so the same prompt gives

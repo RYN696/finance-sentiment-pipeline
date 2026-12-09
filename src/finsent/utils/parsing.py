@@ -28,15 +28,5 @@ def normalize_label(label):
     return None
 
 
-def extract_field(response, field_name):
-    match = re.search(rf"{field_name}:\s*(.+)", response, re.IGNORECASE)
-    return match.group(1).strip() if match else ""
-
-def clean_risks(text):
-    # The extraction prompt asks for "Aucun" when there is no risk; that value is kept in the data files
-    if text.lower().startswith("aucun"):
-        return "Aucun"
-    return text
-
 def strip_markdown(text):
     return text.replace("**", "").replace("*", "")

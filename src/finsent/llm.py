@@ -23,16 +23,21 @@ PROVIDERS = {
         "api_key_env": None,
         # Hosted APIs do not guarantee reproducible sampling, so the seed is only sent to Ollama
         "supports_seed": True,
+        # Can constrain the answer to a JSON schema; otherwise only "valid JSON" is requested
+        "supports_json_schema": True,
     },
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
         "api_key_env": "GROQ_API_KEY",
         "supports_seed": False,
+        # Only some Groq models accept a schema, while all accept plain JSON mode
+        "supports_json_schema": False,
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "api_key_env": "GEMINI_API_KEY",
         "supports_seed": False,
+        "supports_json_schema": True,
     },
 }
 
@@ -62,8 +67,10 @@ def get_client(provider):
                   max_retries=MAX_RETRIES, timeout=TIMEOUT_SECONDS)
 
 
-def generate(prompt, model, provider=None):
-    """Sends one prompt and returns the model's answer as text."""
+def generate(prompt, model, provider=None, json_schema=None):
+    """Sends one prompt and returns the model's answer as text.
+    With json_schema (a JSON schema dict), the answer is constrained to JSON of that shape where the
+    provider supports it, and to plain JSON otherwise; the caller still validates it."""
     provider = provider or LLM_PROVIDER
     client = get_client(provider)
 
@@ -74,6 +81,12 @@ def generate(prompt, model, provider=None):
     }
     if PROVIDERS[provider]["supports_seed"]:
         params["seed"] = LLM_SEED
+    if json_schema is not None:
+        if PROVIDERS[provider]["supports_json_schema"]:
+            params["response_format"] = {"type": "json_schema",
+                                         "json_schema": {"name": "response", "schema": json_schema}}
+        else:
+            params["response_format"] = {"type": "json_object"}
 
     try:
         response = client.chat.completions.create(**params)

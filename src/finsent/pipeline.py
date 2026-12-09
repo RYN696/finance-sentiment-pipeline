@@ -32,7 +32,7 @@ STEPS = [
     ("normalization", "Normalization, merging and deduplication -> articles_canonical.json", True, [
         ("finsent.preprocessing.normalize", "normalize"),
     ]),
-    ("entities", "Entity extraction (Mistral)", True, [
+    ("entities", "Information extraction: companies with role and sentiment, events, risks (structured LLM output)", True, [
         ("finsent.extraction.entities", "run"),
     ]),
     ("sentiment", "Sentiment classification (FinBERT, Mistral, Finance-Llama)", True, [

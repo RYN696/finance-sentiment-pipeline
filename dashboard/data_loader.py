@@ -2,7 +2,8 @@ import json
 
 import pandas as pd
 
-from finsent.config import PROCESSED_DIR, REPORTS_DIR, ENTITIES_DIR, MISTRAL_RESULTS
+from finsent.config import PROCESSED_DIR, REPORTS_DIR, ENTITIES_RESULTS, MISTRAL_RESULTS
+from finsent.reference import company_info
 
 
 def load_json(path):
@@ -188,9 +189,8 @@ def load_mistral_news_data():
         # Index by cleaned article_id
         predictions_map = {str(p["article_id"]).strip(): p for p in mistral_data if "article_id" in p}
         
-        # 3. Safely load the Mistral entities
-        entities_path = ENTITIES_DIR / "entities_mistral.json"
-        entities_data = load_json(entities_path) if entities_path.exists() else []
+        # 3. Safely load the extracted information (companies, events, risks)
+        entities_data = load_json(ENTITIES_RESULTS) if ENTITIES_RESULTS.exists() else []
         # Index by cleaned article_id
         entities_map = {str(e["article_id"]).strip(): e for e in entities_data if "article_id" in e}
 
@@ -208,21 +208,25 @@ def load_mistral_news_data():
             
             # Keep the article only if it has a Mistral prediction
             if clean_id in predictions_map:
+                company = art.get("entreprise_cible", "")
+                info = company_info(company) or {}
                 combined_carousel_data.append({
                     "article_id": art_id,
                     "title": pred.get("title", art.get("title", "No Title")),
                     "text": art.get("text", art.get("summary", "No Content Available...")),
                     "source": art.get("source_name", "Financial News").upper(),
-                    "company": art.get("entreprise_cible", ""),
+                    "company": company,
                     
                     # Read the exact Mistral keys
                     "sentiment": str(pred.get("mistral_label", "Neutral")).capitalize(),
                     "justification": pred.get("mistral_justification", "No justification available."),
                     
-                    # Read the entity keys (stored as secteur, evenement, risques in the data files)
-                    "sector": ent.get("secteur", ent.get("Secteur", "N/A")),
-                    "event": ent.get("evenement", ent.get("Événement", "N/A")),
-                    "risks": ent.get("risques", ent.get("Risques", ""))
+                    # The sector comes from the reference table; the rest from the extraction
+                    "sector": info.get("sector", "N/A"),
+                    "companies": "; ".join(
+                        f"{c['name']} ({c['role']}, {c['sentiment']})" for c in ent.get("companies", [])),
+                    "event": "; ".join(e["description"] for e in ent.get("events", [])),
+                    "risks": "; ".join(r["description"] for r in ent.get("risks", []))
                 })
                 
         return combined_carousel_data

@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 from pathlib import Path
 import base64
@@ -258,11 +259,11 @@ def latest_financial_news_carousel(articles_list):
     badge_color = "#10b981" if sent.upper() == "POSITIVE" else "#ef4444" if sent.upper() == "NEGATIVE" else "#64748b"
     bg_badge = "#f0fdf4" if sent.upper() == "POSITIVE" else "#fef2f2" if sent.upper() == "NEGATIVE" else "#f8fafc"
 
-    sector_text = str(current_art.get('sector') or 'N/A')
-    event_text = str(current_art.get('event') or 'N/A')
-    # "Aucun" (French for "none") is the value stored in the entity files
-    risks_value = str(current_art.get('risks') or '')
-    risks_text = 'None' if risks_value.strip().lower() in ('', 'aucun') else risks_value
+    # Escaped: these strings come from model outputs and are inserted into HTML
+    sector_text = html.escape(str(current_art.get('sector') or 'N/A'))
+    companies_text = html.escape(str(current_art.get('companies') or 'N/A'))
+    event_text = html.escape(str(current_art.get('event') or 'N/A'))
+    risks_text = html.escape(str(current_art.get('risks') or 'None stated'))
     text_content = str(current_art.get('text', ''))
 
     html_card = f"""
@@ -275,6 +276,7 @@ def latest_financial_news_carousel(articles_list):
         <p class="news-body-text-full">{text_content}</p>
         <div class="entities-container-row">
             <span class="entity-mini-tag"><b>Sector:</b> {sector_text}</span>
+            <span class="entity-mini-tag"><b>Companies:</b> {companies_text}</span>
             <span class="entity-mini-tag"><b>Event:</b> {event_text}</span>
             <span class="entity-mini-tag risks-tag"><b>Risks:</b> {risks_text}</span>
         </div>
