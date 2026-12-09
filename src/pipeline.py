@@ -43,9 +43,7 @@ STEPS = [
     ]),
     ("justifications", "Justification generation (Llama 3.1 with and without RAG; Mistral and Finance-Llama with RAG)", True, [
         ("sentiment.justify_finbert", "run"),
-        ("sentiment.justify_llama_rag", "run"),
-        ("sentiment.justify_mistral_rag", "run"),
-        ("sentiment.justify_financellama_rag", "run"),
+        ("sentiment.justify_rag", "run_all"),
     ]),
     ("evaluation", "Justification evaluation by an LLM judge (Qwen)", True, [
         ("evaluation.run_evaluate_all", "run_all"),

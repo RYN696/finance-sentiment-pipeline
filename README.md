@@ -184,7 +184,7 @@ Les résultats sont enregistrés dans data/sentiments/.
 
 ```bash
 python src/sentiment/justify_finbert.py
-python src/sentiment/justify_mistral_rag.py
+python src/sentiment/justify_rag.py            # all models, or --model llama mistral financellama
 ```
 
 ### 6) Base vectorielle RAG
