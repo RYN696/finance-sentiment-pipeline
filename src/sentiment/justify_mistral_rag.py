@@ -46,8 +46,8 @@ def construire_bloc_evidence(passages):
         return "No additional evidence found."
     return "\n".join(f"- {p['chunk_text']}" for p in passages)
 
-def generer_justification_rag(texte, label, entreprise_cible):
-    passages = rechercher_passages_similaires(texte, entreprise_cible=entreprise_cible, k=5)
+def generer_justification_rag(texte, label, entreprise_cible, article_id=None):
+    passages = rechercher_passages_similaires(texte, entreprise_cible=entreprise_cible, k=5, exclure_article_id=article_id)
     evidence = construire_bloc_evidence(passages)
 
     prompt = PROMPT_TEMPLATE.format(label=label, texte=texte, evidence=evidence)
@@ -70,7 +70,7 @@ def run(input_path=None, output_path=None):
 
     for i, article in enumerate(data):
         texte = texte_par_id.get(article["article_id"], article["title"])
-        reponse, passages = generer_justification_rag(texte, article["mistral_label"], article["entreprise_cible"])
+        reponse, passages = generer_justification_rag(texte, article["mistral_label"], article["entreprise_cible"], article["article_id"])
 
         resultats.append({
             "article_id": article["article_id"],

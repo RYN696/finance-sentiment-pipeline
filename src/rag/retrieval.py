@@ -14,20 +14,34 @@ def get_model():
         _model = SentenceTransformer(MODEL_EMBEDDINGS)
     return _model
 
-def rechercher_passages_similaires(texte_article, entreprise_cible=None, k=5):
+def rechercher_passages_similaires(texte_article, entreprise_cible=None, k=5, exclure_article_id=None):
+    """Retourne les k passages les plus proches du texte.
+    exclure_article_id : id de l'article en cours, pour exclure ses propres passages.
+    Sans cela, les chunks de l'article lui-même sont toujours les plus proches
+    et le RAG ne fait que renvoyer l'article au modèle."""
     model = get_model()
     embedding = model.encode([texte_article])[0].tolist()
+
+    conditions, params = [], [embedding]
+    if entreprise_cible is not None:
+        conditions.append("entreprise_cible = %s")
+        params.append(entreprise_cible)
+    if exclure_article_id is not None:
+        conditions.append("article_id <> %s")
+        params.append(exclure_article_id)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    params.append(k)
 
     conn = psycopg2.connect(**POSTGRES_CONFIG)
     cur = conn.cursor()
 
     cur.execute(
-         """SELECT article_id, title, chunk_text, embedding <=> %s::vector AS distance
+         f"""SELECT article_id, title, chunk_text, embedding <=> %s::vector AS distance
             FROM article_passages
-            WHERE entreprise_cible = %s
+            {where}
             ORDER BY distance ASC
             LIMIT %s""",
-         (embedding, entreprise_cible, k)
+         params
     )
 
     resultats = cur.fetchall()
