@@ -1,260 +1,199 @@
-# Stage Finance Sentiment
+# Finance Sentiment Pipeline
 
-Ce projet a pour objectif de collecter, nettoyer, enrichir et analyser des actualités financières afin d’évaluer automatiquement le sentiment associé à des entreprises et de comparer plusieurs approches d’analyse de texte en finance.
+An end-to-end pipeline that collects financial news, classifies the sentiment of each article toward a target company, and explains each prediction in natural language. It compares a finance-specific encoder (FinBERT) with local LLMs (Mistral, Finance-Llama). It also tests whether retrieval-augmented generation (RAG) produces better-grounded explanations.
 
-Le pipeline couvre :
-- la collecte d’articles depuis plusieurs sources,
-- la normalisation et la fusion des données,
-- l’extraction d’entités et de contexte financier,
-- la classification du sentiment avec plusieurs modèles,
-- la génération de justifications explicatives,
-- l’évaluation comparative des performances,
-- la visualisation des résultats dans un tableau de bord Streamlit.
+Everything runs locally: models are served with [Ollama](https://ollama.com), and the vector store is PostgreSQL with pgvector.
 
-## Objectif du projet
+## Pipeline
 
-L’objectif principal est d’explorer comment un système peut détecter le sentiment de nouvelles financières à partir d’articles de presse, puis expliquer ce sentiment en langage naturel.
+```text
+News APIs and RSS ─► Normalization and ─► Entity extraction ─► Sentiment classification ─► Justifications ─► LLM-as-judge ─► Benchmarks
+(Alpha Vantage,      deduplication        (Mistral)            (FinBERT, Mistral,          (Llama 3.1,       (Qwen 2.5)        and dashboard
+ Marketaux, RSS)                                                Finance-Llama)              with/without RAG)
+                                                                       ▲
+                                         PostgreSQL + pgvector ────────┘ evidence passages (BGE embeddings)
+```
 
-Le projet compare notamment :
-- FinBERT, un modèle spécialisé en finance,
-- Mistral via Ollama,
-- une approche RAG (retrieval augmented generation) avec recherche vectorielle,
-- des évaluations de justifications à l’aide de modèles LLM.
+1. **Collection.** Articles come from the Alpha Vantage News Sentiment API, Marketaux and RSS feeds.
+2. **Normalization.** Articles from every source are mapped to one schema. Exact duplicates are merged, and stories confirmed by several sources are flagged.
+3. **Entity extraction.** Mistral identifies the target company, sector, event and risks for each article.
+4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama.
+5. **RAG vector store.** Articles are split into sentence-level passages and embedded with `BAAI/bge-base-en-v1.5`. The passages are stored in PostgreSQL with pgvector. When retrieving evidence, the article's own passages are excluded, so it cannot cite itself.
+6. **Justifications.** An LLM explains each predicted label, with and without retrieved evidence.
+7. **Evaluation.** Qwen 2.5 acts as a judge and scores each justification on seven criteria (faithfulness, relevance, completeness, clarity, hallucination, consistency, evidence grounding).
+8. **Dashboard.** A Streamlit app presents the benchmarks, the sentiment distribution and a news feed with the extracted entities.
 
-## Aperçu fonctionnel
+## Results
 
-Le projet s’articule autour de plusieurs étapes :
-1. collecte de données depuis Alpha Vantage, Marketaux et RSS,
-2. normalisation et fusion des articles,
-3. déduplication et consolidation des sources,
-4. création d’une base vectorielle PostgreSQL,
-5. classification du sentiment,
-6. génération de justifications,
-7. benchmarking des modèles,
-8. affichage des résultats dans un dashboard.
+Sentiment agreement with the reference labels, on articles that have one:
 
-## Structure du dépôt
+| Model | Articles | Accuracy | Macro-F1 | Cohen's κ | MCC |
+|---|---:|---:|---:|---:|---:|
+| **Mistral** | 254 | **0.618** | **0.567** | **0.326** | **0.331** |
+| FinBERT | 254 | 0.508 | 0.462 | 0.209 | 0.215 |
+| Finance-Llama | 253 | 0.490 | 0.425 | 0.157 | 0.163 |
+
+The reference labels come from Alpha Vantage's own sentiment score, not from human annotation, so these numbers measure agreement with that score rather than ground truth. The dataset contains 344 articles after deduplication.
+
+## Repository structure
 
 ```text
 finance-sentiment-pipeline/
-├── src/finsent/                # le pipeline, sous forme de package Python
-│   ├── config.py               # chemins des données, modèles, connexion PostgreSQL
-│   ├── pipeline.py             # orchestrateur (python -m finsent.pipeline)
-│   ├── collection/             # collecte : Alpha Vantage, Marketaux, RSS
-│   ├── preprocessing/          # normalisation, fusion et déduplication
-│   ├── extraction/             # extraction d’entités
-│   ├── sentiment/              # classification du sentiment (FinBERT, Mistral, Finance-Llama)
-│   ├── justification/          # génération des justifications (sans et avec RAG)
-│   ├── rag/                    # découpage en passages, base PostgreSQL + pgvector, recherche
-│   ├── evaluation/             # LLM-juge et benchmarks
-│   └── utils/                  # parsing des réponses des modèles
-├── dashboard/                  # application Streamlit (hors du package)
+├── src/finsent/                # the pipeline, as an installable Python package
+│   ├── config.py               # data paths, model names, PostgreSQL connection
+│   ├── pipeline.py             # orchestrator (python -m finsent.pipeline)
+│   ├── collection/             # Alpha Vantage, Marketaux and RSS collectors
+│   ├── preprocessing/          # normalization, merging and deduplication
+│   ├── extraction/             # entity extraction
+│   ├── sentiment/              # FinBERT, Mistral and Finance-Llama classifiers
+│   ├── justification/          # justification generation, with and without RAG
+│   ├── rag/                    # chunking, PostgreSQL + pgvector store, retrieval
+│   ├── evaluation/             # LLM judge and benchmarks
+│   └── utils/                  # parsing of model answers
+├── dashboard/                  # Streamlit app
+├── tests/                      # unit tests (no Ollama or PostgreSQL needed)
 ├── data/
-│   ├── raw/                    # articles bruts collectés
-│   ├── processed/              # articles normalisés (articles_canonical.json)
-│   ├── entities/               # entités extraites
-│   ├── sentiments/             # sorties de sentiment, un fichier par modèle
-│   ├── justifications/         # justifications générées
-│   ├── evaluation/             # scores du LLM-juge, un fichier par méthode
-│   └── reports/                # benchmarks finaux
-├── pyproject.toml              # description du package et dépendances
-├── requirements.txt            # dépendances directes, versions figées
-├── .env.example                # modèle des variables d'environnement
-└── .env                        # clés API et paramètres PostgreSQL (non versionné)
+│   ├── raw/                    # collected articles
+│   ├── processed/              # normalized articles (articles_canonical.json)
+│   ├── entities/               # extracted entities
+│   ├── sentiments/             # sentiment results, one file per model
+│   ├── justifications/         # generated justifications
+│   ├── evaluation/             # LLM-judge scores, one file per method
+│   └── reports/                # final benchmarks
+├── pyproject.toml              # package metadata and dependencies
+├── requirements.txt            # pinned direct dependencies
+└── .env.example                # template for environment variables
 ```
 
-## Sources de données
+The `data/` folder holds the results of a full run, so the benchmarks and the dashboard work without collecting new articles or running any model.
 
-Le projet exploite plusieurs sources d’actualités :
-- Alpha Vantage News Sentiment API,
-- Marketaux,
-- flux RSS,
-- données internes déjà préparées dans le dossier data/.
+## Tech stack
 
-Les fichiers historiques présents dans data/ permettent de réutiliser les résultats sans relancer la collecte.
+- **Python 3.10+:** pandas, NumPy, scikit-learn
+- **Models:** Hugging Face Transformers (FinBERT), sentence-transformers (BGE embeddings), PyTorch, Ollama (Mistral, Llama 3.1, Finance-Llama, Qwen 2.5)
+- **Storage:** PostgreSQL with pgvector, psycopg2
+- **Dashboard:** Streamlit and Plotly
+- **Testing:** pytest
 
-## Stack technique
+## Installation
 
-- Python 3.10+
-- pandas, numpy, scikit-learn
-- transformers
-- sentence-transformers
-- PyTorch
-- ollama
-- PostgreSQL + psycopg2
-- Streamlit
-- python-dotenv
-
-## Prérequis
-
-### 1) Créer l’environnement virtuel
+### 1. Create a virtual environment
 
 ```bash
 python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 ```
 
-Sous Windows :
-
-```powershell
-venv\Scripts\activate
-```
-
-Sous macOS/Linux :
-
-```bash
-source venv/bin/activate
-```
-
-### 2) Installer les dépendances
+### 2. Install the dependencies
 
 ```bash
 pip install -r requirements.txt
-pip install -e .            # installe le package finsent (imports sans sys.path)
+pip install -e .
 ```
 
-### 3) Installer Ollama et les modèles LLM
-
-Ce projet repose sur Ollama pour exécuter certains modèles locaux.
+### 3. Install Ollama and pull the models
 
 ```bash
 ollama pull mistral
-ollama pull qwen2.5:7b
 ollama pull llama3.1:8b
+ollama pull martain7r/finance-llama-8b:q4_k_m
+ollama pull qwen2.5:7b
 ```
 
-Les modèles référencés dans la configuration peuvent être ajustés dans [src/finsent/config.py](src/finsent/config.py).
+Model names can be changed in [src/finsent/config.py](src/finsent/config.py).
 
-### 4) Configurer les variables d’environnement
-
-Copiez le modèle fourni puis remplissez vos propres valeurs :
+### 4. Configure the environment variables
 
 ```bash
 cp .env.example .env
 ```
 
+Then fill in `.env` with your own values:
+
 ```env
-ALPHAVANTAGE_KEY=votre_cle_alpha_vantage
-MARKETAUX_KEY=votre_cle_marketaux
+ALPHAVANTAGE_KEY=your_alphavantage_key
+MARKETAUX_KEY=your_marketaux_key
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=finance_sentiment
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=votre_mot_de_passe
+POSTGRES_PASSWORD=your_password
 ```
 
-> Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/finsent/rag/database.py](src/finsent/rag/database.py).
+The RAG steps need a PostgreSQL database with the [pgvector](https://github.com/pgvector/pgvector) extension enabled:
 
-## Pipeline de traitement
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
 
-### 1) Collecte des données
+## Usage
+
+### Run the whole pipeline
 
 ```bash
+python -m finsent.pipeline                # every step except collection
+python -m finsent.pipeline --list         # list the steps
+python -m finsent.pipeline --only sentiment benchmarks
+python -m finsent.pipeline --from rag     # resume from a given step
+```
+
+Collection is skipped by default, because it calls external APIs with rate limits. Run it explicitly with `--only collection`.
+
+### Run a single step
+
+```bash
+# Collection
 python -m finsent.collection.alphavantage
 python -m finsent.collection.marketaux
 python -m finsent.collection.rss
-```
 
-Les fichiers sont enregistrés dans le dossier data/raw/.
-
-### 2) Normalisation et nettoyage
-
-```bash
+# Normalization -> data/processed/articles_canonical.json
 python -m finsent.preprocessing.normalize
-```
 
-Cela produit un fichier canonique dans data/processed/articles_canonical.json.
-
-### 3) Extraction d’entités
-
-```bash
+# Entity extraction
 python -m finsent.extraction.entities
-```
 
-### 4) Analyse de sentiment
-
-Différentes méthodes sont utilisées :
-
-```bash
+# Sentiment classification -> data/sentiments/
 python -m finsent.sentiment.finbert
 python -m finsent.sentiment.mistral
 python -m finsent.sentiment.finance_llama
-```
 
-Les résultats sont enregistrés dans data/sentiments/.
-
-### 5) Génération de justifications
-
-```bash
-python -m finsent.justification.llama
-python -m finsent.justification.rag          # all models, or --model llama mistral financellama
-```
-
-### 6) Base vectorielle RAG
-
-Avant utilisation de la partie RAG, il faut créer la table et peupler la base :
-
-```bash
+# RAG vector store (creates the table and inserts the passages)
 python -m finsent.rag.database
-```
 
-La recherche sémantique est ensuite gérée dans [src/finsent/rag/retrieval.py](src/finsent/rag/retrieval.py).
+# Justifications
+python -m finsent.justification.llama
+python -m finsent.justification.rag                  # all models
+python -m finsent.justification.rag --model mistral  # or llama, financellama
 
-### 7) Évaluation des modèles
-
-```bash
+# Evaluation -> data/evaluation/ and data/reports/
 python -m finsent.evaluation.llm_judge
 python -m finsent.evaluation.benchmark_sentiment
 python -m finsent.evaluation.benchmark_justification
 ```
 
-Les résultats sont stockés dans data/reports/ et data/evaluation/.
-
-## Dashboard
-
-Le projet embarque un tableau de bord Streamlit pour visualiser :
-- le nombre d’articles traités,
-- le meilleur modèle de sentiment,
-- les benchmarks,
-- la distribution des sentiments,
-- les résultats RAG,
-- le flux de news Mistral.
-
-Pour le lancer :
+### Dashboard
 
 ```bash
 streamlit run dashboard/app.py
 ```
 
-## Résultats typiques attendus
+## Tests
 
-Le projet produit des artefacts dans les dossiers suivants :
-- data/raw/ : données sources brutes,
-- data/processed/ : données normalisées,
-- data/sentiments/ : labels de sentiment,
-- data/justifications/ : explications générées,
-- data/evaluation/ : scores de qualité,
-- data/reports/ : benchmarks globaux.
+The unit tests cover parsing of model answers, sentence chunking, extraction of the judge's scores and the benchmark metrics. They need neither Ollama nor PostgreSQL.
 
-## Bonnes pratiques
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
-- Garder un fichier .env local et ne pas le versionner.
-- Vérifier que Ollama tourne avant d’exécuter les scripts LLM.
-- Vérifier les paramètres PostgreSQL avant de lancer la partie RAG.
-- Ne pas relancer des imports lourds sans nécessité dans le même shell.
-- Réexécuter la normalisation si les données brutes ont changé.
+## Limitations
 
-## Limites et axes d’amélioration
+- **Reference labels.** They come from a vendor's sentiment score rather than human annotation.
+- **Judge bias.** The LLM judge is itself a model, so its scores can be biased and should be read as relative, not absolute.
+- **Prompt sensitivity.** LLM outputs depend on the prompt and are not fully deterministic across runs.
+- **API limits.** Collection is limited by the free tiers of the news APIs.
 
-- le projet repose sur des modèles locaux et des services externes (Alpha Vantage, Ollama, PostgreSQL),
-- la qualité des justifications dépend fortement du prompt et du modèle choisi,
-- la gestion des erreurs réseau ou des limites API peut être améliorée.
+## License
 
-## Contexte du projet
-
-Ce dépôt correspond à un prototype de pipeline d’intelligence artificielle appliqué à l’analyse du sentiment financier à partir d’articles de presse.
-
-Il a pour vocation de servir de base de démonstration, de benchmark et de prototypage pour des analyses de marchés financiers assistées par IA.
-
-## Licence
-
-Aucune licence spécifique n’a été déclarée dans ce dépôt. Vérifiez les règles internes du projet avant toute diffusion ou exploitation commerciale.
+No license has been declared for this repository yet.
