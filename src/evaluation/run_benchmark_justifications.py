@@ -43,7 +43,7 @@ def run():
     print("=== Benchmark qualité des justifications ===\n")
     print(resultat)
 
-    EVALUATION_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     output_path = REPORTS_DIR / "benchmark_justifications.json"
     resultat.to_json(output_path, orient="index", indent=2)
     print(f"\nSauvegardé dans {output_path}")

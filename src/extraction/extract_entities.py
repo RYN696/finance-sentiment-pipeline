@@ -40,6 +40,8 @@ def run():
         articles = json.load(f)
 
     resultats = []
+    # Créer le dossier avant la boucle : les sauvegardes intermédiaires (toutes les 20) y écrivent déjà
+    ENTITIES_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Extraction d'entités sur {len(articles)} articles...")
 
     for i, article in enumerate(articles):
@@ -59,7 +61,6 @@ def run():
             with open(ENTITIES_DIR / "entities_mistral.json", "w", encoding="utf-8") as f:
                 json.dump(resultats, f, ensure_ascii=False, indent=2)
 
-    ENTITIES_DIR.mkdir(parents=True, exist_ok=True)
     output_path = ENTITIES_DIR / "entities_mistral.json"
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(resultats, f, ensure_ascii=False, indent=2)

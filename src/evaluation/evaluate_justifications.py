@@ -43,7 +43,8 @@ def evaluer_justification(texte, label, justification):
 def extraire_scores(reponse):
     scores = {}
     for critere in CRITERES:
-        match = re.search(rf"{critere}:\s*(\d)", reponse, re.IGNORECASE)
+        # Tolère "Faithfulness: [4]", "**Faithfulness:** 4" et "Faithfulness: 4/5" ; n'accepte que 1 à 5
+        match = re.search(rf"{critere}\W*\s*\[?([1-5])", reponse, re.IGNORECASE)
         scores[critere] = int(match.group(1)) if match else None
     return scores
 
