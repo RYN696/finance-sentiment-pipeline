@@ -40,7 +40,7 @@ def run():
         articles = json.load(f)
 
     resultats = []
-    # Créer le dossier avant la boucle : les sauvegardes intermédiaires (toutes les 20) y écrivent déjà
+    # Create the folder before the loop: the checkpoint saves (every 20 articles) already write into it
     ENTITIES_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Extraction d'entités sur {len(articles)} articles...")
 

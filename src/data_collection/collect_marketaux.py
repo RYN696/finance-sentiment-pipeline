@@ -33,7 +33,7 @@ def collecter():
     else:
         tous_les_articles = []
 
-    urls_existantes = {a["url"] for a in tous_les_articles}  # évite les doublons
+    urls_existantes = {a["url"] for a in tous_les_articles}  # avoids duplicates
 
     for entreprise, symbol in ENTREPRISES.items():
         params = {
@@ -51,7 +51,7 @@ def collecter():
             print(f"{entreprise} ({symbol}) : {len(data['data'])} articles récupérés")
             for article in data["data"]:
                 if article["url"] in urls_existantes:
-                    continue  # déjà présent, on saute
+                    continue  # already present, skip
                 
                 entite = next((e for e in article["entities"] if e["symbol"] == symbol), None)
                 tous_les_articles.append({

@@ -29,7 +29,7 @@ def convertir_natif(label, score):
 
 
 def charger_natif():
-    """Charge article_id -> sentiment natif converti, depuis articles_canonical.json"""
+    """Loads article_id -> converted native sentiment from articles_canonical.json"""
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 

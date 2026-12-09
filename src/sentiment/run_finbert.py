@@ -19,7 +19,7 @@ def analyser_sentiment(texte, tokenizer, model):
     with torch.no_grad():
         outputs = model(**inputs)
     scores = torch.nn.functional.softmax(outputs.logits, dim=1)[0].tolist()
-    # L'ordre des labels est lu depuis le modèle (config.id2label) au lieu d'être supposé
+    # Label order is read from the model (config.id2label) instead of being assumed
     labels = [model.config.id2label[i].lower() for i in range(len(scores))]
     resultat = {labels[i]: round(scores[i], 4) for i in range(len(labels))}
     label_final = labels[scores.index(max(scores))]

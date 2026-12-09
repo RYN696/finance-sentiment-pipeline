@@ -15,10 +15,10 @@ def get_model():
     return _model
 
 def rechercher_passages_similaires(texte_article, entreprise_cible=None, k=5, exclure_article_id=None):
-    """Retourne les k passages les plus proches du texte.
-    exclure_article_id : id de l'article en cours, pour exclure ses propres passages.
-    Sans cela, les chunks de l'article lui-même sont toujours les plus proches
-    et le RAG ne fait que renvoyer l'article au modèle."""
+    """Returns the k passages closest to the text.
+    exclure_article_id: id of the current article, to exclude its own passages.
+    Without it, the article's own chunks are always the closest match
+    and RAG just feeds the article back to the model."""
     model = get_model()
     embedding = model.encode([texte_article])[0].tolist()
 

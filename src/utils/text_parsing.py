@@ -3,11 +3,11 @@ import re
 LABELS_VALIDES = ("positive", "negative", "neutral", "mixed")
 
 def extraire_label(reponse):
-    # Ne capture qu'un label connu : évite "neutraljustification" quand le modèle
-    # n'insère pas de retour à la ligne, et tolère "**", "[" ou "\"" avant le label.
+    # Only captures a known label: avoids "neutraljustification" when the model
+    # omits the line break, and tolerates "**", "[" or "\"" before the label.
     match = re.search(r"Sentiment\W*\s*(positive|negative|neutral|mixed)", reponse, re.IGNORECASE)
     if not match:
-        # Certains modèles (Finance-Llama) omettent "Sentiment:" et répondent "Neutral\n..." ou "Positive sentiment due to..."
+        # Some models (Finance-Llama) omit "Sentiment:" and answer "Neutral\n..." or "Positive sentiment due to..."
         match = re.match(r"\W*(positive|negative|neutral|mixed)\b", reponse, re.IGNORECASE)
     return match.group(1).lower() if match else "non_detecte"
 
@@ -16,8 +16,8 @@ def extraire_justification(reponse):
     return match.group(1).strip() if match else ""
 
 def normaliser_label(label):
-    """Uniformise les variantes (ex: 'mixed' -> 'neutral', 'neutraljustification' -> 'neutral').
-    Retourne None si le label n'est pas exploitable (ex: 'non_detecte')."""
+    """Normalizes label variants (e.g. 'mixed' -> 'neutral', 'neutraljustification' -> 'neutral').
+    Returns None if the label is unusable (e.g. 'non_detecte')."""
     if not label:
         return None
     label = label.lower()
@@ -28,8 +28,8 @@ def normaliser_label(label):
 
 
 def normaliser_nom_critere(nom_critere):
-    """Convertit un nom de critère type 'EvidenceGrounding' en 'evidence_grounding'.
-    Garantit un nommage cohérent, peu importe le script qui génère l'évaluation."""
+    """Converts a criterion name like 'EvidenceGrounding' to 'evidence_grounding'.
+    Ensures consistent naming, whichever script generates the evaluation."""
     return re.sub(r'(?<!^)(?=[A-Z])', '_', nom_critere).lower()
 
 def extraire_champ(reponse, nom_champ):

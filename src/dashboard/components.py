@@ -4,7 +4,7 @@ import base64
 import plotly.express as px
 
 def get_base64_image(image_path):
-    """Convertit une image locale en chaîne Base64 propre (sans retours à la ligne)"""
+    """Converts a local image to a clean Base64 string (no line breaks)"""
     if Path(image_path).exists():
         with open(image_path, "rb") as img_file:
             return base64.b64encode(img_file.read()).decode().replace("\n", "").strip()
@@ -16,7 +16,7 @@ def sidebar_content():
     st.markdown('<div class="nav-item-active">Overview</div>', unsafe_allow_html=True)
 
 def companies_carousel():
-    """Génère la bande défilante de logos via la fonction native st.html"""
+    """Builds the scrolling logo strip using the native st.html function"""
     logos_dir = Path(__file__).resolve().parent / "logos"
     
     nv = get_base64_image(logos_dir / "nvidia.png")
@@ -71,9 +71,9 @@ def companies_carousel():
     st.html(html_content)
 
 def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
-    """Affiche les cartes KPIs connectées dynamiquement avec le bloc des sources au même niveau"""
+    """Displays the dynamically loaded KPI cards, with the sources block on the same row"""
     
-    # Formatage propre du pourcentage (ex: 0.618 -> 61.8%)
+    # Format the percentage cleanly (e.g. 0.618 -> 61.8%)
     acc_formatted = f"{accuracy_val * 100:.1f}%" if accuracy_val <= 1.0 else f"{accuracy_val:.1f}%"
         
     html_kpis = (
@@ -123,80 +123,80 @@ def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
 
 
 def sentiment_benchmark_table(df):
-    """Génère le tableau de classification au format HTML statique avec le même style que le tableau RAG"""
+    """Builds the classification table as static HTML, styled like the RAG table"""
     st.markdown("<h6 style='margin:0 0 4px 0; font-size:13px; font-weight:600;'>Sentiment Model Comparison</h6>", unsafe_allow_html=True)
     
     if df.empty:
         st.info("Aucune donnée disponible pour le tableau de benchmark.")
         return
 
-    # Normalisation forcée des colonnes en minuscules pour la cohérence des calculs
+    # Force lowercase column names so calculations stay consistent
     df.columns = df.columns.str.lower()
     
-    # Correction automatique de l'échelle si données décimales
+    # Automatically fix the scale if values are decimals
     if "accuracy" in df.columns and df["accuracy"].max() <= 1.0:
         df["accuracy"] = df["accuracy"] * 100
     if "macro_f1" in df.columns and df["macro_f1"].max() <= 1.0:
         df["macro_f1"] = df["macro_f1"] * 100
 
-    # Sélection des colonnes dans le bon ordre et renommage des en-têtes
+    # Select the columns in the right order and rename the headers
     df_display = df[["methode", "accuracy", "macro_f1", "cohen_kappa", "mcc"]].copy()
     df_display.columns = ["Model", "Accuracy", "Macro-F1", "Cohen-Kappa", "MCC"]
 
-    # Formatage des valeurs textuelles pour l'affichage propre
+    # Format values as text for clean display
     df_display["Accuracy"] = df_display["Accuracy"].apply(lambda x: f"{x:.1f}%")
     df_display["Macro-F1"] = df_display["Macro-F1"].apply(lambda x: f"{x:.1f}%")
     df_display["Cohen-Kappa"] = df_display["Cohen-Kappa"].apply(lambda x: f"{x:.3f}")
     df_display["MCC"] = df_display["MCC"].apply(lambda x: f"{x:.3f}")
-    # Définir la colonne "Model" comme index principal pour supprimer les numéros de ligne
+    # Use the "Model" column as the index to hide row numbers
     df_display = df_display.set_index("Model")
-    # Utilisation de st.table pour hériter du même style sans barres de défilement
+    # Use st.table to get the same style without scrollbars
     st.table(df_display)
 
 
 def rag_benchmark_table(df):
-    """Affiche le tableau RAG complet, entièrement visible sans scroll et avec les vrais noms de modèles"""
+    """Displays the full RAG table, fully visible without scrolling and with the real model names"""
     st.markdown("<h6 style='margin:0 0 4px 0; font-size:13px; font-weight:600;'>🔮 Justification Quality Benchmark (RAG vs No-RAG)</h6>", unsafe_allow_html=True)
     
     if df.empty:
         st.info("Aucune donnée disponible.")
         return
         
-    # Définition de l'ordre exact des colonnes avec les vrais noms complets
+    # Exact column order, using the full real names
     cols = ["Metric", "Llama3.1", "Mistral", "Finance-Llama", "Llama3.1-RAG", "Mistral-RAG", "Finance-Llama-RAG"]
     
-    # On filtre le DataFrame pour ne garder que les colonnes voulues dans le bon ordre
+    # Keep only the wanted columns, in the right order
     df_display = df[cols].copy()
     
-    # Formatage des valeurs numériques à 2 décimales pour toutes les colonnes de modèles
+    # Format numbers to 2 decimals in every model column
     for col in cols[1:]:
         df_display[col] = df_display[col].apply(lambda x: f"{x:.2f}")
         
-    # L'utilisation de st.table garantit qu'aucune ligne ni colonne n'est cachée ou tronquée
+    # st.table ensures no row or column is hidden or truncated
     st.table(df_display)
 
 
 def sentiment_distribution_chart(df):
-    """Génère un Donut Chart Plotly compact aux couleurs officielles du logo Keyrus"""
+    """Builds a compact Plotly donut chart in the official Keyrus logo colors"""
     st.markdown("##### Native Sentiment Distribution")
     
     if df.empty:
         st.info("Aucune donnée de sentiment disponible.")
         return
 
-    # COULEURS DU LOGO KEYRUS : Bleu nuit, Bleu vif, Orange
-    # On les associe astucieusement à vos 3 classes de sentiment
+    # KEYRUS LOGO COLORS: navy blue, bright blue, orange
+    # Mapped to the 3 sentiment classes
     color_map = {
-        "Positive": "#53D4FF",  # Bleu Nuit (Couleur principale Keyrus)
-        "Neutral": "#e78300",   # Bleu Vif (Couleur secondaire Keyrus)
-        "Negative": "#c34517"   # Orange (Point d'accent Keyrus)
+        "Positive": "#53D4FF",  # Navy blue (main Keyrus color)
+        "Neutral": "#e78300",   # Bright blue (secondary Keyrus color)
+        "Negative": "#c34517"   # Orange (Keyrus accent color)
     }
 
     fig = px.pie(
         df, 
         values="Count", 
         names="Sentiment", 
-        hole=0.65,  # Anneau légèrement plus fin pour un effet moderne
+        hole=0.65,  # Slightly thinner ring for a modern look
         color="Sentiment",
         color_discrete_map=color_map
     )
@@ -209,9 +209,9 @@ def sentiment_distribution_chart(df):
     
     fig.update_layout(
         showlegend=False,
-        # Réduction maximale des marges pour épouser la colonne étroite
+        # Minimal margins to fit the narrow column
         margin=dict(t=0, b=0, l=0, r=0), 
-        height=160, # Hauteur compacte optimale
+        height=160, # Compact height
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)"
     )

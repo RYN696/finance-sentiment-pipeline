@@ -9,8 +9,8 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
 
 def decouper_en_phrases(texte):
-    """Découpe en phrases uniquement sur . ! ? suivis d'un espace puis d'une majuscule, d'un chiffre ou d'un guillemet.
-    Un simple split(".") coupait "$94.9 billion", "3.5%" ou "Vanguard Group Inc., and ..." en morceaux."""
+    """Splits into sentences only on . ! ? followed by a space and then a capital letter, digit or quote.
+    A plain split(".") cut "$94.9 billion", "3.5%" or "Vanguard Group Inc., and ..." into pieces."""
     phrases = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"“\'])', texte)
     return [p.strip() for p in phrases if len(p.strip()) > 10]
 
@@ -28,7 +28,7 @@ def peupler():
     conn = psycopg2.connect(**POSTGRES_CONFIG)
     cur = conn.cursor()
 
-    # Vider la table avant de repeupler
+    # Empty the table before repopulating
     cur.execute("TRUNCATE TABLE article_passages RESTART IDENTITY")
 
     total_chunks = 0

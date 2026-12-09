@@ -1,14 +1,14 @@
-"""Orchestrateur du pipeline : enchaîne les scripts du projet dans le bon ordre.
+"""Pipeline orchestrator: runs the project's scripts in the right order.
 
-Utilisation (depuis la racine du projet) :
-    python src/pipeline.py                         # tout, sauf la collecte (données brutes existantes)
-    python src/pipeline.py --list                  # afficher les étapes
-    python src/pipeline.py --only benchmarks       # une ou plusieurs étapes précises
-    python src/pipeline.py --from justifications   # reprendre à partir d'une étape
-    python src/pipeline.py --only collecte         # relancer la collecte (APIs externes)
+Usage (from the project root):
+    python src/pipeline.py                         # everything except collection (uses existing raw data)
+    python src/pipeline.py --list                  # list the steps
+    python src/pipeline.py --only benchmarks       # one or more specific steps
+    python src/pipeline.py --from justifications   # resume from a step
+    python src/pipeline.py --only collecte         # rerun collection (external APIs)
 
-La collecte n'est pas lancée par défaut : elle appelle des APIs à quota limité
-et écrase les fichiers de data/raw/.
+Collection is not run by default: it calls rate-limited APIs
+and overwrites the files in data/raw/.
 """
 import argparse
 import importlib
@@ -18,8 +18,8 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
 
-# (nom, description, lancée par défaut, [(module, fonction), ...])
-# Les modules sont importés seulement quand l'étape s'exécute (évite de charger FinBERT, Ollama, etc. inutilement).
+# (name, description, run by default, [(module, function), ...])
+# Modules are imported only when their step runs (avoids loading FinBERT, Ollama, etc. for nothing).
 ETAPES = [
     ("collecte", "Collecte des articles (Alpha Vantage, Marketaux, RSS)", False, [
         ("data_collection.collect_alphavantage", "collecter"),

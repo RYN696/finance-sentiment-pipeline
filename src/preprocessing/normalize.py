@@ -56,7 +56,7 @@ def normaliser_rss(article):
     }
 
 def fusionner_doublons_exacts(tous_les_articles):
-    """Regroupe les articles ayant le même article_id (copie exacte), en gardant la trace de TOUTES les sources d'origine."""
+    """Groups articles sharing the same article_id (exact copies), keeping track of ALL their original sources."""
     par_id = {}
     for a in tous_les_articles:
         if a["article_id"] not in par_id:
@@ -69,7 +69,7 @@ def fusionner_doublons_exacts(tous_les_articles):
     return list(par_id.values())
 
 def marquer_confirmation_cross_source(articles, seuil=0.75):
-    """Détecte les articles DIFFÉRENTS (textes différents) mais qui parlent du même sujet, par similarité sémantique."""
+    """Detects DIFFERENT articles (different texts) that cover the same topic, using semantic similarity."""
     print("Calcul de la confirmation cross-source...")
     model = SentenceTransformer(MODEL_EMBEDDINGS)
 
@@ -125,7 +125,7 @@ def normaliser():
 
     articles_uniques = marquer_confirmation_cross_source(articles_uniques)
 
-    # Fusion finale : une source est "confirmante" si copie exacte OU similarité détectée
+    # Final merge: a source "confirms" an article if it has an exact copy OR a similar article
     for a in articles_uniques:
         toutes_sources = set(a["exact_duplicate_sources"]) | set(a["similar_sources"])
         a["confirmed_by_sources"] = sorted(toutes_sources)

@@ -15,10 +15,10 @@ load_dotenv()
 
 API_KEY = os.getenv("ALPHAVANTAGE_KEY")
 
-# Nombre maximum d'articles conservés PAR entreprise
+# Maximum number of articles kept PER company
 MAX_ARTICLES_PAR_ENTREPRISE = 20
 
-# Pause entre les requêtes
+# Pause between requests
 TEMPS_ATTENTE = 12
 
 
@@ -38,7 +38,7 @@ ENTREPRISES = {
 
 
 
-# COLLECTE DES ARTICLES
+# ARTICLE COLLECTION
 
 def collecter():
 
@@ -94,7 +94,7 @@ def collecter():
                 f"{len(articles)} conservés"
             )
 
-            # Ajouter le nom de l'entreprise
+            # Add the company name
             for article in articles:
 
                 article["entreprise_cible"] = entreprise
@@ -109,7 +109,7 @@ def collecter():
                 f"{data.get('Information', data.get('Note', data))}"
             )
 
-        # Attente pour respecter les limites de l'API
+        # Wait to respect the API rate limits
         print(f"Attente de {TEMPS_ATTENTE} secondes...")
         time.sleep(TEMPS_ATTENTE)
 

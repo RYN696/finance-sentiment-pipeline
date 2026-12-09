@@ -13,26 +13,26 @@ body,
    SIDEBAR
    ========================= */
 
-/* Verrouille définitivement la taille de la sidebar */
+/* Locks the sidebar width */
 [data-testid="stSidebar"] {
     background-color: #ffffff;
     border-right: 1px solid #e5e7eb;
-    min-width: 210px !important;  /* Empêche de rétrécir */
-    max-width: 210px !important;  /* Empêche d'agrandir */
-    width: 210px !important;      /* Fixe la taille de base */
+    min-width: 210px !important;  /* Prevents shrinking */
+    max-width: 210px !important;  /* Prevents growing */
+    width: 210px !important;      /* Sets the base width */
 }
 
 [data-testid="stSidebar"] {
     resize: none !important;
 }
 
-/* Désactive complètement la poignée de redimensionnement */
+/* Fully disables the resize handle */
 [data-testid="stSidebarResizeHandle"] {
     display: none !important;
-    pointer-events: none !important; /* Rend la zone insensible au clic et au glissement */
+    pointer-events: none !important; /* Makes the area ignore clicks and drags */
 }
 
-/* Supprime le padding du conteneur global de la sidebar */
+/* Removes the padding of the sidebar's outer container */
 [data-testid="stSidebarUserContent"] {
     padding-top: 0rem !important;
     padding-bottom: 0rem !important;
@@ -46,7 +46,7 @@ div[data-testid="stAppViewBlockContainer"] {
     padding-top: 1rem !important;
 }
 
-/* Positionnement du contenu interne */
+/* Inner content positioning */
 [data-testid="stSidebar"] > div:first-child {
     width: 210px;
 }
@@ -64,7 +64,7 @@ div[data-testid="stAppViewBlockContainer"] {
    LOGO
    ========================= */
 
-/* Forcer l'image tout en haut en annulant l'en-tête natif de Streamlit */
+/* Push the image to the very top by cancelling Streamlit's native header */
 [data-testid="stSidebar"] img {
     max-width: 140px !important;
     min-width: 140px !important;
@@ -97,9 +97,9 @@ header {visibility: hidden; height: 0px !important;}
    ========================= */
 
 .dashboard-header {
-    margin-bottom: 25px; /* Espace entre le titre et les cartes du dessous */
-    margin-left: -60px;    /* Aligne le titre avec le bord gauche de la sidebar */
-    margin-top: -5px;    /* Aligne le titre horizontalement avec le haut du logo */
+    margin-bottom: 25px; /* Space between the title and the cards below */
+    margin-left: -60px;    /* Aligns the title with the sidebar's left edge */
+    margin-top: -5px;    /* Aligns the title with the top of the logo */
 }
 
 .dashboard-title {
@@ -111,7 +111,7 @@ header {visibility: hidden; height: 0px !important;}
     line-height: 1.2 !important;
 }
 
-/* Dégradé de couleur spécifique pour "Keyrus" (Bleu -> Orange/Rouge du logo) */
+/* Color gradient for "Keyrus" (blue -> orange/red, as in the logo) */
 .brand-gradient {
     background: linear-gradient(135deg, #0d6ac8 0%, #7bcadd 50%, #f97316 100%) !important;
     background-clip: text !important;
@@ -120,9 +120,9 @@ header {visibility: hidden; height: 0px !important;}
     display: inline-block;
 }
 
-/* Couleur unie pour le "AI" */
+/* Solid color for "AI" */
 .brand-ai {
-    color: #f97316 !important; /* Orange du logo */
+    color: #f97316 !important; /* Logo orange */
 }
 
 .dashboard-subtitle {
@@ -133,13 +133,13 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 /* =========================
-   COMPANIES CAROUSEL (BOTTOM - VERSION COMPACTE AVEC TITRE)
+   COMPANIES CAROUSEL (BOTTOM - COMPACT VERSION WITH TITLE)
    ========================= */
 
 .carousel-container {
     background-color: #ffffff;
     border-radius: 8px !important;
-    padding: 4px 12px !important;    /* Épaisseur très fine */
+    padding: 4px 12px !important;    /* Very thin */
     border: 1px solid #e5e7eb; 
     overflow: hidden;
     
@@ -149,9 +149,9 @@ header {visibility: hidden; height: 0px !important;}
     left: calc(210px + 24px) !important; 
     z-index: 99; 
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    height: 34px !important;         /* Hauteur fixe globale restreinte */
+    height: 34px !important;         /* Small fixed overall height */
     
-    /* Alignement horizontal du titre et des logos côte à côte */
+    /* Title and logos side by side */
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -159,17 +159,17 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 .carousel-title {
-    font-size: 11px !important;      /* Taille du titre très réduite */
+    font-size: 11px !important;      /* Very small title */
     font-weight: 600 !important;
-    color: #64748b !important;       /* Gris ardoise discret */
-    margin: 0 !important;            /* Supprime les marges par défaut */
-    white-space: nowrap !important;  /* Empêche le texte de revenir à la ligne */
-    border-right: 1px solid #e5e7eb; /* Petite barre de séparation */
+    color: #64748b !important;       /* Subtle slate gray */
+    margin: 0 !important;            /* Removes default margins */
+    white-space: nowrap !important;  /* Prevents text wrapping */
+    border-right: 1px solid #e5e7eb; /* Small separator line */
     padding-right: 12px !important;
 }
 
 .slider {
-    flex-grow: 1;                    /* Prend tout l'espace restant après le titre */
+    flex-grow: 1;                    /* Takes all the space left after the title */
     overflow: hidden;
     position: relative;
     display: flex;
@@ -191,7 +191,7 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 .slide img {
-    max-height: 18px !important;     /* Hauteur réduite des logos */
+    max-height: 18px !important;     /* Smaller logo height */
     max-width: 70px !important;
     object-fit: contain;
     filter: grayscale(10%);
@@ -221,7 +221,7 @@ header {visibility: hidden; height: 0px !important;}
 .kpi-row {
     display: flex;
     justify-content: flex-start;
-    gap: 12px;                  /* Espace serré entre les futures cartes */
+    gap: 12px;                  /* Tight spacing between cards */
     margin-bottom: 20px;
     margin-left: -3rem !important;
     width: 100%;
@@ -231,12 +231,12 @@ header {visibility: hidden; height: 0px !important;}
     background-color: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
-    padding: 10px 14px;         /* Réduit la marge interne (haut/bas gauche/droite) */
-    width: 190px;               /* Taille fixe réduite pour laisser de la place aux autres */
+    padding: 10px 14px;         /* Smaller inner padding (top/bottom, left/right) */
+    width: 190px;               /* Small fixed width to leave room for the others */
     min-width: 190px;
     display: flex;
-    align-items: center;        /* Aligne l'icône verticalement au centre du texte */
-    gap: 10px;                  /* Réduit l'espace entre l'icône et le texte */
+    align-items: center;        /* Vertically centers the icon with the text */
+    gap: 10px;                  /* Less space between icon and text */
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
@@ -246,14 +246,14 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 .kpi-title {
-    font-size: 11px !important;  /* Réduit la taille du titre */
+    font-size: 11px !important;  /* Smaller title */
     font-weight: 500 !important;
     color: #64748b !important;
     margin: 0 0 2px 0 !important;
 }
 
 .kpi-value {
-    font-size: 20px !important;  /* Réduit la taille du grand chiffre */
+    font-size: 20px !important;  /* Smaller main number */
     font-weight: 700 !important;
     color: #0066ff !important; 
     margin: 0 0 2px 0 !important;
@@ -261,24 +261,24 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 .kpi-subtitle {
-    font-size: 10px !important;  /* Réduit la taille du sous-titre */
+    font-size: 10px !important;  /* Smaller subtitle */
     color: #94a3b8 !important;
     margin: 0 !important;
 }
 
-/* Taille réduite pour le rond de l'icône */
+/* Smaller icon circle */
 .kpi-icon-container {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;                 /* Passé de 40px à 32px */
-    height: 32px;                /* Passé de 40px à 32px */
+    width: 32px;                 /* Reduced from 40px to 32px */
+    height: 32px;                /* Reduced from 40px to 32px */
     border-radius: 50%;
-    flex-shrink: 0;              /* Empêche le rond de se déformer */
+    flex-shrink: 0;              /* Keeps the circle from deforming */
 }
 
 .kpi-icon-container .material-icons {
-    font-size: 16px !important;  /* Icône plus petite et discrète */
+    font-size: 16px !important;  /* Smaller, subtler icon */
 }
 
 .icon-blue { 
@@ -286,50 +286,50 @@ header {visibility: hidden; height: 0px !important;}
     color: #1e3a8a; 
 }
 
-/* Couleur spécifique pour le nom du modèle (Bleu vif) */
+/* Model name color (bright blue) */
 .kpi-value.model-name {
     color: #0066ff !important; 
 }
 
-/* Style de texte mis en valeur dans le sous-titre (ex: 61.8%) */
+/* Highlighted text in the subtitle (e.g. 61.8%) */
 .bold-sub {
     font-weight: 600 !important;
     color: #475569 !important;
 }
 
-/* Style du cercle doré pour l'icône de trophée */
+/* Gold circle for the trophy icon */
 .icon-gold { 
-    background-color: #fef3c7; /* Fond jaune très clair */
-    color: #d97706;            /* Icône orange/or */
+    background-color: #fef3c7; /* Very light yellow background */
+    color: #d97706;            /* Orange/gold icon */
 }
 
-/* Force la réduction de la taille de police et de la hauteur des lignes dans TOUS les tableaux */
+/* Forces smaller font size and row height in ALL tables */
 [data-testid="stDataFrame"] table {
     font-size: 11px !important;
 }
 
 [data-testid="stDataFrame"] td, [data-testid="stDataFrame"] th {
-    padding: 3px 6px !important; /* Divise par deux l'espace vertical des cellules */
-    height: 22px !important;     /* Force des lignes ultra-fines */
+    padding: 3px 6px !important; /* Halves the vertical cell spacing */
+    height: 22px !important;     /* Forces very thin rows */
 }
 
-/* Réduit également l'en-tête du tableau */
+/* Also shrinks the table header */
 [data-testid="stDataFrame"] th div {
     font-size: 11px !important;
     font-weight: 600 !important;
 }
 
-/* Compacte l'espacement entre les colonnes principales de la structure app.py */
+/* Tightens spacing between the main columns of the app.py layout */
 [data-testid="stHorizontalBlock"] {
     gap: 10px !important;
 }
 
 /* =========================
-   COMPACTAGE DU TABLEAU RAG (HTML STATIC)
+   COMPACT RAG TABLE (STATIC HTML)
    ========================= */
 .stTable table {
     margin-bottom: 0px !important;
-    font-size: 11px !important; /* Texte compact */
+    font-size: 11px !important; /* Compact text */
     width: 100% !important;
 }
 
@@ -338,7 +338,7 @@ header {visibility: hidden; height: 0px !important;}
 }
 
 .stTable td {
-    padding: 3px 6px !important; /* Cellules très serrées verticalement */
+    padding: 3px 6px !important; /* Very tight cells vertically */
     line-height: 1.2 !important;
     color: #334155 !important;
 }
@@ -346,18 +346,18 @@ header {visibility: hidden; height: 0px !important;}
 .stTable th {
     padding: 4px 6px !important;
     font-weight: 600 !important;
-    background-color: #f8fafc !important; /* Fond gris clair pour l'en-tête */
-    color: #1e3a8a !important; /* Texte des modèles en bleu */
+    background-color: #f8fafc !important; /* Light gray header background */
+    color: #1e3a8a !important; /* Model names in blue */
     font-size: 11px !important;
 }
 /* =========================
-   ALIGNEMENT DU FILTRE DES SOURCES EN HAUT
+   SOURCE FILTER ALIGNMENT AT THE TOP
    ========================= */
 div[data-testid="stColumn"]:has(div[data-baseweb="select"]) {
     margin-top: -5px !important;
 }
 
-/* Réduit la taille du label du sélecteur pour rester discret */
+/* Smaller selector label to keep it subtle */
 div[data-testid="stWidgetLabel"] p {
     font-size: 11px !important;
     font-weight: 600 !important;
@@ -365,19 +365,19 @@ div[data-testid="stWidgetLabel"] p {
 }
 
 /* =========================================================================
-   BADGES DES SOURCES DE COLLECTE EN HAUT À DROITE
+   DATA SOURCE BADGES (TOP RIGHT)
    ========================================================================= */
 .header-sources-container {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    margin-top: -5px; /* Aligne horizontalement avec le haut de votre titre */
+    margin-top: -5px; /* Aligns with the top of the title */
 }
 
 .sources-label-top {
     font-size: 9px !important;
     font-weight: 700 !important;
-    color: #94a3b8 !important; /* Gris discret secondaire */
+    color: #94a3b8 !important; /* Subtle secondary gray */
     letter-spacing: 0.5px;
     margin-bottom: 5px;
 }
@@ -395,7 +395,7 @@ div[data-testid="stWidgetLabel"] p {
     white-space: nowrap;
 }
 
-/* Couleurs spécifiques et fines pour chaque source */
+/* Specific colors for each source */
 .src-badge.badge-av {
     background-color: #eff6ff;
     color: #1d4ed8 !important;
@@ -414,7 +414,7 @@ div[data-testid="stWidgetLabel"] p {
     border: 1px solid #f5d0fe;
 }
 
-/* Style de la liste interne des sources pour la carte KPI */
+/* Inner source list style for the KPI card */
 .sources-kpi-list {
     display: flex;
     flex-direction: column;
@@ -428,17 +428,17 @@ div[data-testid="stWidgetLabel"] p {
     line-height: 1.2 !important;
 }
 
-/* Application des couleurs de texte bleues/violettes harmonieuses pour chaque source */
+/* Blue/purple text colors for each source */
 .src-line.src-av { color: #1e3a8a !important; }
 .src-line.src-ma { color: #2563eb !important; }
 .src-line.src-yf { color: #4f46e5 !important; }
 /* =========================================================================
-   BADGES INTERNES POUR LA QUATRIÈME CARTE KPI
+   INNER BADGES FOR THE FOURTH KPI CARD
    ========================================================================= */
 .sources-premium-flex {
     display: flex;
     flex-direction: column;
-    gap: 4px; /* Espace régulier entre les rectangles */
+    gap: 4px; /* Even spacing between the boxes */
     width: 100%;
 }
 
@@ -446,13 +446,13 @@ div[data-testid="stWidgetLabel"] p {
     font-size: 10px !important;
     font-weight: 600 !important;
     padding: 2px 8px !important;
-    border-radius: 4px; /* Coins arrondis élégants */
+    border-radius: 4px; /* Rounded corners */
     display: block;
-    width: fit-content; /* S'adapte à la longueur du texte */
+    width: fit-content; /* Fits the text length */
     text-align: left;
 }
 
-/* Teintes douces et professionnelles pour chaque bloc de source */
+/* Soft colors for each source block */
 .src-pill.pill-av {
     background-color: #eff6ff;
     color: #1d4ed8 !important;
@@ -471,25 +471,25 @@ div[data-testid="stWidgetLabel"] p {
     border: 1px solid #f5d0fe;
 }
 /* =========================================================================
-   BADGES INTERNES HORIZONTAUX SANS RETOUR À LA LIGNE (PLUS GRAND)
+   HORIZONTAL INNER BADGES ON ONE LINE (LARGER)
    ========================================================================= */
 .sources-premium-flex {
     display: flex;
-    flex-direction: row !important; /* Aligne l'un à côté de l'autre */
-    white-space: nowrap !important; /* Force l'affichage sur une seule ligne */
-    gap: 8px;                      /* Augmente l'espace entre les rectangles */
+    flex-direction: row !important; /* Places them side by side */
+    white-space: nowrap !important; /* Forces a single line */
+    gap: 8px;                      /* More space between the boxes */
     width: 100%;
 }
 
 .src-pill {
-    font-size: 11.5px !important;  /* Augmenté pour être beaucoup plus grand et visible */
+    font-size: 11.5px !important;  /* Larger, for visibility */
     font-weight: 600 !important;
-    padding: 4px 10px !important;  /* Agrandit les rectangles internes */
+    padding: 4px 10px !important;  /* Larger inner boxes */
     border-radius: 4px; 
     display: inline-block;
 }
 
-/* Couleurs inchangées de vos 3 rectangles */
+/* Same colors for the 3 boxes */
 .src-pill.pill-av {
     background-color: #eff6ff;
     color: #1d4ed8 !important;
@@ -508,7 +508,7 @@ div[data-testid="stWidgetLabel"] p {
     border: 1px solid #f5d0fe;
 }
 /* =========================================================================
-   STRUCTURE ET CARD DU CARROUSEL (LATEST FINANCIAL NEWS)
+   NEWS CAROUSEL LAYOUT AND CARD (LATEST FINANCIAL NEWS)
    ========================================================================= */
 .news-premium-box {
     background-color: #ffffff !important;
@@ -565,7 +565,7 @@ div[data-testid="stWidgetLabel"] p {
 }
 
 /* =========================================================================
-   ZONE TEXTUELLE DÉFILANTE DE LA JUSTIFICATION MISTRAL
+   SCROLLABLE MISTRAL JUSTIFICATION TEXT
    ========================================================================= */
 .news-justification-section {
     max-height: 60px !important;
@@ -592,7 +592,7 @@ div[data-testid="stWidgetLabel"] p {
     padding: 0 !important;
 }
 
-/* Fine barre de défilement pour l'explication de l'IA */
+/* Thin scrollbar for the AI explanation */
 .news-justification-section::-webkit-scrollbar {
     width: 3px !important;
 }
@@ -605,11 +605,11 @@ div[data-testid="stWidgetLabel"] p {
 }
 
 /* =========================================================================
-   STYLE ET ALIGNEMENT DES BADGES D'ENTITÉS EXTRAITES
+   EXTRACTED ENTITY BADGES: STYLE AND ALIGNMENT
    ========================================================================= */
 .entities-container-row {
     display: flex !important;
-    flex-direction: row !important; /* Aligne les badges l'un à côté de l'autre */
+    flex-direction: row !important; /* Places the badges side by side */
     flex-wrap: wrap !important;
     gap: 4px !important;
     margin-top: 2px !important;
@@ -637,7 +637,7 @@ div[data-testid="stWidgetLabel"] p {
     color: #b45309 !important;
 }
 
-/* Ajustement des boutons fléchés sous la carte */
+/* Arrow buttons below the card */
 div[data-testid="stColumn"] button {
     margin-bottom: 0px !important;
     padding: 2px 10px !important;

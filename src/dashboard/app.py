@@ -54,7 +54,7 @@ st.markdown(
 kpi_cards(count, best_model, accuracy, rag_name, rag_score)
 
 # ==========================================
-# ZONE PRINCIPALE : GAUCHE (News pleine hauteur) / DROITE (empilé)
+# MAIN AREA: LEFT (full-height news) / RIGHT (stacked)
 # ==========================================
 col_news, col_right = st.columns([1, 1.6], gap="large")
 

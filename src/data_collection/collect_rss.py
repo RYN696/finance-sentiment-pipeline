@@ -38,7 +38,7 @@ def collecter():
         feed = feedparser.parse(url_flux)
         print(f"{entreprise} ({ticker}) : {len(feed.entries)} articles trouvés dans le flux")
 
-        for entry in feed.entries[:5]:  # limite 5 par entreprise
+        for entry in feed.entries[:5]:  # limit of 5 per company
             titre = entry.get("title", "")
             lien = entry.get("link", "")
             summary = recuperer_summary(lien) if lien else ""

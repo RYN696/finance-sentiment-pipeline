@@ -3,10 +3,10 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
-# Racine du projet 
+# Project root 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-# Dossiers de données
+# Data folders
 DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
@@ -19,14 +19,14 @@ ENTITIES_DIR = DATA_DIR / "entities"
 FIGURES_DIR = DATA_DIR / "figures"
 COMPANIES_DIR = DATA_DIR / "companies"
 
-# Fichiers bruts / préparés
+# Raw / prepared files
 ARTICLES_ALPHAVANTAGE = RAW_DIR / "articles_alphavantage.json"
 
-# Résultats de sentiment
+# Sentiment results
 RESULTATS_FINBERT = SENTIMENTS_DIR / "sentiment_finbert.json"
 RESULTATS_MISTRAL_RAG = SENTIMENTS_DIR / "sentiment_mistral_rag.json"
 
-# Justifications et évaluation
+# Justifications and evaluation
 FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
 EVALUATION_JUSTIFICATIONS = EVALUATION_DIR / "evaluation_justifications_finbert.json"
 EVALUATION_JUSTIFICATIONS_RAG = EVALUATION_DIR / "evaluation_justifications_rag.json"
@@ -34,12 +34,12 @@ RESULTATS_MISTRAL = JUSTIFICATIONS_DIR / "mistral_justifications.json"
 
 
 
-# Rapports de comparaison
+# Comparison reports
 COMPARAISON_3_METHODES = REPORTS_DIR / "comparaison_3_methodes.json"
 COMPARAISON_RAG_API = REPORTS_DIR / "comparaison_mistral_rag_api.json"
 
 
-# Modèles utilisés
+# Models used
 MODEL_MISTRAL = "mistral"
 MODEL_QWEN_JUDGE = "qwen2.5:7b"
 MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
