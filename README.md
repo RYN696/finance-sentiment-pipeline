@@ -53,6 +53,7 @@ finance-sentiment-pipeline/
 │   ├── evaluation/             # LLM judge and benchmarks
 │   └── utils/                  # parsing of model answers
 ├── dashboard/                  # Streamlit app
+├── notebooks/                  # full pipeline run on a free Kaggle GPU
 ├── tests/                      # unit tests (no Ollama or PostgreSQL needed)
 ├── data/
 │   ├── raw/                    # collected articles
@@ -158,6 +159,17 @@ The steps that call an LLM once per article save their results after every artic
 ```bash
 python -m finsent.pipeline --from justifications --resume
 ```
+
+### Run on a free Kaggle GPU
+
+A full run makes about 3,000 LLM calls, which takes many hours on a laptop GPU. [notebooks/kaggle_full_run.ipynb](notebooks/kaggle_full_run.ipynb) runs it on Kaggle's free GPU instead:
+
+1. On [kaggle.com](https://www.kaggle.com), create a notebook with **File → Import Notebook** and upload the file.
+2. In the session options, choose the **GPU T4 x2** accelerator and turn **Internet** on (this needs a phone-verified account).
+3. Click **Save Version → Save & Run All (Commit)**. The run continues in the background, about 3 to 5 hours.
+4. Download `results.zip` from the version's **Output** tab and unzip it into `data/`.
+
+The notebook installs PostgreSQL with pgvector and Ollama, checks every model and the database before the long run, and records the commit, models and GPU in `run_info.json`.
 
 ### Run a single step
 
