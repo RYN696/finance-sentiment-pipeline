@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finsent"
+version = "0.1.0"
+description = "Financial news sentiment analysis: FinBERT vs local LLMs, RAG-grounded justifications and LLM-as-judge evaluation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4",
+    "feedparser",
+    "numpy",
+    "ollama",
+    "pandas",
+    "psycopg2-binary",
+    "python-dotenv",
+    "requests",
+    "scikit-learn",
+    "sentence-transformers",
+    "torch",
+    "transformers",
+]
+
+[project.optional-dependencies]
+dashboard = ["plotly", "streamlit"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

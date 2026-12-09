@@ -1,11 +1,8 @@
 import json
 import re
-import sys
-from pathlib import Path
 import ollama
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import EVALUATION_DIR, PROCESSED_DIR, MODEL_QWEN_JUDGE
+from finsent.config import EVALUATION_DIR, PROCESSED_DIR, MODEL_QWEN_JUDGE
 
 CRITERIA = ["Faithfulness", "Relevance", "Completeness", "Clarity", "Hallucination", "Consistency", "EvidenceGrounding"]
 

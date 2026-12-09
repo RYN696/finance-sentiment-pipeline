@@ -1,13 +1,10 @@
 import json
 import hashlib
-import sys
-from pathlib import Path
 from collections import Counter, defaultdict
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import RAW_DIR, PROCESSED_DIR, MODEL_EMBEDDINGS
+from finsent.config import RAW_DIR, PROCESSED_DIR, MODEL_EMBEDDINGS
 
 def make_id(url, title, source_name):
     base = url if url else f"{source_name}_{title}"

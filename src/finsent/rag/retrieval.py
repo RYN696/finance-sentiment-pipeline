@@ -1,10 +1,7 @@
-import sys
-from pathlib import Path
 import psycopg2
 from sentence_transformers import SentenceTransformer
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import POSTGRES_CONFIG, MODEL_EMBEDDINGS
+from finsent.config import POSTGRES_CONFIG, MODEL_EMBEDDINGS
 
 _model = None
 

@@ -1,9 +1,6 @@
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import JUSTIFICATIONS_DIR, SENTIMENTS_DIR, EVALUATION_DIR
-from evaluation.evaluate_justifications import run
+from finsent.config import JUSTIFICATIONS_DIR, SENTIMENTS_DIR, EVALUATION_DIR
+from finsent.evaluation.evaluate_justifications import run
 
 CONFIGS = [
     {

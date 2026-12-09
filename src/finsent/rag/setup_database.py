@@ -1,9 +1,6 @@
-import sys
-from pathlib import Path
 import psycopg2
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import POSTGRES_CONFIG
+from finsent.config import POSTGRES_CONFIG
 
 def create_table():
     conn = psycopg2.connect(**POSTGRES_CONFIG)

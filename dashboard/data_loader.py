@@ -1,11 +1,9 @@
 import json
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import PROCESSED_DIR, REPORTS_DIR, JUSTIFICATIONS_DIR, ENTITIES_DIR
+from finsent.config import PROCESSED_DIR, REPORTS_DIR, JUSTIFICATIONS_DIR, ENTITIES_DIR
 
 
 def load_json(path):
@@ -57,8 +55,6 @@ def get_best_sentiment_model():
 
 def get_best_rag_model():
     """Reads benchmark_justifications.json and returns the model with the best SCORE GLOBAL"""
-    sys.path.append(str(Path(__file__).resolve().parent.parent))
-    from config import REPORTS_DIR
     
     json_path = REPORTS_DIR / "benchmark_justifications.json"
     
@@ -82,8 +78,6 @@ def get_best_rag_model():
         return "N/A", 0.0
 def get_sentiment_benchmark_table():
     """Reads benchmark_sentiments.json and returns a clean DataFrame sorted by performance"""
-    sys.path.append(str(Path(__file__).resolve().parent.parent))
-    from config import REPORTS_DIR
     
     json_path = REPORTS_DIR / "benchmark_sentiments.json"
     
@@ -104,8 +98,6 @@ def get_sentiment_benchmark_table():
 
 def get_native_sentiment_distribution():
     """Reads articles_canonical.json and counts the native sentiment distribution"""
-    sys.path.append(str(Path(__file__).resolve().parent.parent))
-    from config import PROCESSED_DIR
     
     json_path = PROCESSED_DIR / "articles_canonical.json"
     
@@ -144,8 +136,6 @@ def get_native_sentiment_distribution():
 
 def get_rag_benchmark_table():
     """Reads benchmark_justifications.json, transposes the data and formats it for display"""
-    sys.path.append(str(Path(__file__).resolve().parent.parent))
-    from config import REPORTS_DIR
     
     json_path = REPORTS_DIR / "benchmark_justifications.json"
     

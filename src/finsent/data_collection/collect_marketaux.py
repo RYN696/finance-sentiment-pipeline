@@ -2,12 +2,9 @@ import os
 import json
 import time
 import requests
-import sys
-from pathlib import Path
 from dotenv import load_dotenv
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import RAW_DIR
+from finsent.config import RAW_DIR
 
 load_dotenv()
 API_KEY = os.getenv("MARKETAUX_KEY")

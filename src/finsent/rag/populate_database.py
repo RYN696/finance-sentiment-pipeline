@@ -1,12 +1,9 @@
 import json
 import re
-import sys
-from pathlib import Path
 import psycopg2
 from sentence_transformers import SentenceTransformer
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
+from finsent.config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
 
 def split_sentences(text):
     """Splits into sentences only on . ! ? followed by a space and then a capital letter, digit or quote.

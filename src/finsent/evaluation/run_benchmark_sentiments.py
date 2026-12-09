@@ -1,15 +1,12 @@
 import json
-import sys
-from pathlib import Path
 import pandas as pd
 from sklearn.metrics import (
     accuracy_score, confusion_matrix, classification_report,
     f1_score, cohen_kappa_score, matthews_corrcoef
 )
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import PROCESSED_DIR, SENTIMENTS_DIR, JUSTIFICATIONS_DIR, REPORTS_DIR
-from utils.text_parsing import normalize_label
+from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR, JUSTIFICATIONS_DIR, REPORTS_DIR
+from finsent.utils.text_parsing import normalize_label
 
 
 def convert_native(label, score):

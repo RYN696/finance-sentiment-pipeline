@@ -3,12 +3,9 @@ import json
 import time
 import requests
 from dotenv import load_dotenv
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from config import RAW_DIR, ARTICLES_ALPHAVANTAGE
+from finsent.config import RAW_DIR, ARTICLES_ALPHAVANTAGE
 
 
 load_dotenv()

@@ -1,11 +1,8 @@
 import json
-import sys
-from pathlib import Path
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import torch
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import PROCESSED_DIR, SENTIMENTS_DIR
+from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR
 
 def load_model():
     print("Loading the FinBERT model...")

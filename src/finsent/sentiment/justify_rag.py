@@ -4,20 +4,17 @@ For each article, retrieves similar passages from other articles about the same 
 (PostgreSQL + pgvector), then asks an LLM to justify the sentiment label with that evidence.
 
 Usage (from the project root):
-    python src/sentiment/justify_rag.py                     # all models
-    python src/sentiment/justify_rag.py --model mistral     # one or more models: llama, mistral, financellama
+    python -m finsent.sentiment.justify_rag                    # all models
+    python -m finsent.sentiment.justify_rag --model mistral    # one or more models: llama, mistral, financellama
 """
 import argparse
 import json
-import sys
-from pathlib import Path
 import ollama
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import (SENTIMENTS_DIR, JUSTIFICATIONS_DIR, PROCESSED_DIR,
+from finsent.config import (SENTIMENTS_DIR, JUSTIFICATIONS_DIR, PROCESSED_DIR,
                     MODEL_LLAMA3, MODEL_MISTRAL, MODEL_FINANCE_LLAMA)
-from rag.retrieval import search_similar_passages
-from utils.text_parsing import strip_markdown
+from finsent.rag.retrieval import search_similar_passages
+from finsent.utils.text_parsing import strip_markdown
 
 # Each model keeps the exact prompt it was evaluated with, so existing results stay comparable.
 LLAMA_PROMPT = """You are a financial analyst writing a concise justification for a sentiment classification.

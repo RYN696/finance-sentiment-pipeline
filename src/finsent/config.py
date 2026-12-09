@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Project root
-ROOT_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = Path(__file__).resolve().parents[2]  # this file is src/finsent/config.py
 
 # Data folders
 DATA_DIR = ROOT_DIR / "data"

@@ -1,11 +1,8 @@
 import json
-import sys
-from pathlib import Path
 import ollama
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import PROCESSED_DIR, MISTRAL_RESULTS, SENTIMENTS_DIR, MODEL_MISTRAL
-from utils.text_parsing import extract_label, extract_justification
+from finsent.config import PROCESSED_DIR, MISTRAL_RESULTS, SENTIMENTS_DIR, MODEL_MISTRAL
+from finsent.utils.text_parsing import extract_label, extract_justification
 
 PROMPT_TEMPLATE = """You are a financial analyst classifying the sentiment of a news article for investors.
 

@@ -1,10 +1,7 @@
 import json
-import sys
-from pathlib import Path
 import pandas as pd
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import EVALUATION_DIR, REPORTS_DIR
+from finsent.config import EVALUATION_DIR, REPORTS_DIR
 
 CRITERIA = ["faithfulness", "relevance", "completeness", "clarity", "hallucination", "consistency", "evidencegrounding"]
 

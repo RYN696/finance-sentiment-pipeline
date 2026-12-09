@@ -48,7 +48,9 @@ stage-finance-sentiment/
 │   ├── figures/                 # graphiques et images
 │   └── ...
 ├── notebooks/                  # notebooks d’exploration
-├── src/
+├── dashboard/                 # application Streamlit (hors du package)
+├── pyproject.toml             # description du package et dépendances
+├── src/finsent/
 │   ├── config.py               # variables globales et configuration
 │   ├── pipeline.py             # orchestrateur du pipeline
 │   ├── data_collection/        # scripts de collecte
@@ -57,7 +59,6 @@ stage-finance-sentiment/
 │   ├── sentiment/              # scripts de classification et justifications
 │   ├── rag/                    # base PostgreSQL, embeddings et retrieval
 │   ├── evaluation/             # benchmark et évaluation des justifications
-│   ├── dashboard/              # application Streamlit
 │   ├── utils/                  # utilitaires partagés
 │   └── __init__.py
 ├── archive/
@@ -114,6 +115,7 @@ source venv/bin/activate
 
 ```bash
 pip install -r requirements.txt
+pip install -e .            # installe le package finsent (imports sans sys.path)
 ```
 
 ### 3) Installer Ollama et les modèles LLM
@@ -126,7 +128,7 @@ ollama pull qwen2.5:7b
 ollama pull llama3.1:8b
 ```
 
-Les modèles référencés dans la configuration peuvent être ajustés dans [src/config.py](src/config.py).
+Les modèles référencés dans la configuration peuvent être ajustés dans [src/finsent/config.py](src/finsent/config.py).
 
 ### 4) Configurer les variables d’environnement
 
@@ -141,16 +143,16 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-> Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/rag/setup_database.py](src/rag/setup_database.py).
+> Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/finsent/rag/setup_database.py](src/finsent/rag/setup_database.py).
 
 ## Pipeline de traitement
 
 ### 1) Collecte des données
 
 ```bash
-python src/data_collection/collect_alphavantage.py
-python src/data_collection/collect_marketaux.py
-python src/data_collection/collect_rss.py
+python -m finsent.data_collection.collect_alphavantage
+python -m finsent.data_collection.collect_marketaux
+python -m finsent.data_collection.collect_rss
 ```
 
 Les fichiers sont enregistrés dans le dossier data/raw/.
@@ -158,7 +160,7 @@ Les fichiers sont enregistrés dans le dossier data/raw/.
 ### 2) Normalisation et nettoyage
 
 ```bash
-python src/preprocessing/normalize.py
+python -m finsent.preprocessing.normalize
 ```
 
 Cela produit un fichier canonique dans data/processed/articles_canonical.json.
@@ -166,7 +168,7 @@ Cela produit un fichier canonique dans data/processed/articles_canonical.json.
 ### 3) Extraction d’entités
 
 ```bash
-python src/extraction/extract_entities.py
+python -m finsent.extraction.extract_entities
 ```
 
 ### 4) Analyse de sentiment
@@ -174,8 +176,8 @@ python src/extraction/extract_entities.py
 Différentes méthodes sont utilisées :
 
 ```bash
-python src/sentiment/run_finbert.py
-python src/sentiment/run_mistral.py
+python -m finsent.sentiment.run_finbert
+python -m finsent.sentiment.run_mistral
 ```
 
 Les résultats sont enregistrés dans data/sentiments/.
@@ -183,8 +185,8 @@ Les résultats sont enregistrés dans data/sentiments/.
 ### 5) Génération de justifications
 
 ```bash
-python src/sentiment/justify_finbert.py
-python src/sentiment/justify_rag.py            # all models, or --model llama mistral financellama
+python -m finsent.sentiment.justify_finbert
+python -m finsent.sentiment.justify_rag            # all models, or --model llama mistral financellama
 ```
 
 ### 6) Base vectorielle RAG
@@ -192,18 +194,18 @@ python src/sentiment/justify_rag.py            # all models, or --model llama mi
 Avant utilisation de la partie RAG, il faut créer la table et peupler la base :
 
 ```bash
-python src/rag/setup_database.py
-python src/rag/populate_database.py
+python -m finsent.rag.setup_database
+python -m finsent.rag.populate_database
 ```
 
-La recherche sémantique est ensuite gérée dans [src/rag/retrieval.py](src/rag/retrieval.py).
+La recherche sémantique est ensuite gérée dans [src/finsent/rag/retrieval.py](src/finsent/rag/retrieval.py).
 
 ### 7) Évaluation des modèles
 
 ```bash
-python src/evaluation/run_benchmark_sentiments.py
-python src/evaluation/run_benchmark_justifications.py
-python src/evaluation/run_evaluate_all.py
+python -m finsent.evaluation.run_benchmark_sentiments
+python -m finsent.evaluation.run_benchmark_justifications
+python -m finsent.evaluation.run_evaluate_all
 ```
 
 Les résultats sont stockés dans data/reports/ et data/evaluation/.
@@ -221,8 +223,7 @@ Le projet embarque un tableau de bord Streamlit pour visualiser :
 Pour le lancer :
 
 ```bash
-cd src/dashboard
-streamlit run app.py
+streamlit run dashboard/app.py
 ```
 
 ## Résultats typiques attendus
@@ -245,7 +246,7 @@ Le projet produit des artefacts dans les dossiers suivants :
 
 ## Limites et axes d’amélioration
 
-- [src/pipeline.py](src/pipeline.py) reste un point de centralisation à compléter,
+- [src/finsent/pipeline.py](src/finsent/pipeline.py) reste un point de centralisation à compléter,
 - le projet repose sur des modèles locaux et des services externes (Alpha Vantage, Ollama, PostgreSQL),
 - la qualité des justifications dépend fortement du prompt et du modèle choisi,
 - la gestion des erreurs réseau ou des limites API peut être améliorée.

@@ -1,10 +1,7 @@
 import json
-import sys
-from pathlib import Path
 import ollama
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from config import FINBERT_RESULTS, FINBERT_JUSTIFICATIONS, JUSTIFICATIONS_DIR, PROCESSED_DIR, MODEL_LLAMA3
+from finsent.config import FINBERT_RESULTS, FINBERT_JUSTIFICATIONS, JUSTIFICATIONS_DIR, PROCESSED_DIR, MODEL_LLAMA3
 
 def justify_sentiment(text, label):
     prompt = f"""FinBERT classified this financial news article as "{label}".
