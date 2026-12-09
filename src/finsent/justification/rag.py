@@ -6,67 +6,22 @@ For each article, retrieves similar passages from other articles about the same 
 Usage (from the project root):
     python -m finsent.justification.rag                    # all models
     python -m finsent.justification.rag --model mistral    # one or more models: llama, mistral, financellama
+    python -m finsent.justification.rag --resume           # continue an interrupted run
 """
 import argparse
 import json
 import ollama
 
-from finsent.config import (JUSTIFICATIONS_DIR, PROCESSED_DIR,
+from finsent.config import (LLM_OPTIONS, JUSTIFICATIONS_DIR, PROCESSED_DIR,
                             FINBERT_RESULTS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS,
                             MODEL_LLAMA3, MODEL_MISTRAL, MODEL_FINANCE_LLAMA)
 from finsent.rag.retrieval import search_similar_passages
+from finsent.utils.checkpoint import RESUME_HELP, done_ids, load_results, save_results
 from finsent.utils.parsing import strip_markdown
 
-# Each model keeps the exact prompt it was evaluated with, so existing results stay comparable.
-LLAMA_PROMPT = """You are a financial analyst writing a concise justification for a sentiment classification.
-Sentiment classification: {label}
-MAIN ARTICLE:
-{text}
-RETRIEVED EVIDENCE:
-The following passages were retrieved using semantic similarity.
-They are ordered from most similar to least similar to the main article:
-{evidence}
-Your task is to write a 2-3 sentence justification explaining why the given sentiment is supported by the MAIN ARTICLE.
-IMPORTANT RULES:
-1. The MAIN ARTICLE is the primary source and the main basis for your justification.
-2. The retrieved evidence is supplementary information that can improve the justification when it is relevant.
-3. Evaluate the relevance of each evidence passage before using it.
-4. Use an evidence passage only if it directly supports, clarifies, or provides useful context for information in the main article.
-5. You do NOT need to use every evidence passage.
-6. Ignore evidence that is irrelevant, redundant, ambiguous, outdated, or contradictory to the main article.
-7. Do not force information from the evidence into the justification.
-8. Do not invent or infer facts that are not supported by the main article or relevant evidence.
-9. Focus on concrete financial factors, events, results, trends, or indicators that explain the sentiment.
-10. Do not simply repeat the sentiment label.
-
-Respond in exactly this format:
-Justification: [2-3 concise sentences]"""
-
-FINANCE_LLAMA_PROMPT = """You are a financial analyst writing a concise justification for a sentiment classification.
-Sentiment classification: {label}
-MAIN ARTICLE:
-{text}
-RETRIEVED EVIDENCE:
-The following passages were retrieved using semantic similarity.
-They are ordered from most similar to least similar to the main article:
-{evidence}
-Your task is to write a 2-3 sentence justification explaining why the given sentiment is supported by the MAIN ARTICLE.
-IMPORTANT RULES:
-1. The MAIN ARTICLE is the primary source and the main basis for your justification.
-2. The retrieved evidence is supplementary information that can improve the justification when it is relevant.
-3. Evaluate the relevance of each evidence passage before using it.
-4. Use an evidence passage only if it directly supports, clarifies, or provides useful context for information in the main article.
-5. You do NOT need to use every evidence passage.
-6. Ignore evidence that is irrelevant, redundant, ambiguous, outdated, or contradictory to the main article.
-7. Do not invent or infer facts that are not supported by the main article or relevant evidence.
-8. Focus on concrete financial factors, events, results, trends, or indicators that explain the sentiment.
-9. Do not simply repeat the sentiment label.
-10. Respond in plain text only, no markdown, no asterisks.
-
-Respond in exactly this format:
-Justification: [2-3 concise sentences]"""
-
-MISTRAL_PROMPT = """You are a financial analyst writing a concise justification for a sentiment classification.
+# One prompt for every model, so differences in the results come from the models and not from
+# their instructions. It merges the rules of the three per-model prompts used before.
+PROMPT = """You are a financial analyst writing a concise justification for a sentiment classification.
 
 Sentiment classification: {label}
 
@@ -94,21 +49,17 @@ IMPORTANT RULES:
 11. Focus on concrete financial factors, events, results, trends, or indicators that explain the sentiment.
 12. Do not simply repeat the sentiment label.
 13. The final justification must remain consistent with the information in the main article.
-
-Before writing the justification, identify the most useful information from the main article and determine whether any retrieved evidence adds relevant supporting or contextual information.
+14. Respond in plain text only, no markdown, no asterisks.
 
 Respond in exactly this format:
 Justification: [2-3 concise sentences]"""
 
-# Everything that differs between models. The output files and keys are the ones the
-# evaluation scripts and the dashboard already read.
+# What differs between models: the Ollama model and the files. The output files and keys are
+# the ones the evaluation scripts and the dashboard already read.
 MODEL_CONFIGS = {
     "llama": {
         "display_name": "Llama 3.1",
         "ollama_model": MODEL_LLAMA3,
-        "prompt": LLAMA_PROMPT,
-        "numbered_evidence": True,
-        "strip_markdown": False,
         # Llama 3.1 justifies the FinBERT labels
         "input_path": FINBERT_RESULTS,
         "label_key": "finbert_label",
@@ -118,9 +69,6 @@ MODEL_CONFIGS = {
     "mistral": {
         "display_name": "Mistral",
         "ollama_model": MODEL_MISTRAL,
-        "prompt": MISTRAL_PROMPT,
-        "numbered_evidence": False,
-        "strip_markdown": False,
         "input_path": MISTRAL_RESULTS,
         "label_key": "mistral_label",
         "output_key": "mistral_justification_rag",
@@ -129,9 +77,6 @@ MODEL_CONFIGS = {
     "financellama": {
         "display_name": "Finance-Llama",
         "ollama_model": MODEL_FINANCE_LLAMA,
-        "prompt": FINANCE_LLAMA_PROMPT,
-        "numbered_evidence": True,
-        "strip_markdown": True,
         "input_path": FINANCE_LLAMA_RESULTS,
         "label_key": "financellama_label",
         "output_key": "financellama_justification_rag",
@@ -140,34 +85,25 @@ MODEL_CONFIGS = {
 }
 
 
-def build_evidence_block(passages, numbered=True):
+def build_evidence_block(passages):
     if not passages:
         return "No additional evidence found."
-    if numbered:
-        return "\n".join(f"- Evidence {i+1}: {p['chunk_text']}" for i, p in enumerate(passages))
-    return "\n".join(f"- {p['chunk_text']}" for p in passages)
+    return "\n".join(f"- Evidence {i+1}: {p['chunk_text']}" for i, p in enumerate(passages))
 
 
-def build_prompt(config, text, label, passages):
-    evidence = build_evidence_block(passages, numbered=config["numbered_evidence"])
-    return config["prompt"].format(label=label, text=text, evidence=evidence)
+def build_prompt(text, label, passages):
+    return PROMPT.format(label=label, text=text, evidence=build_evidence_block(passages))
 
 
 def generate_rag_justification(config, text, label, target_company, article_id=None):
     passages = search_similar_passages(text, target_company=target_company, k=5, exclude_article_id=article_id)
-    prompt = build_prompt(config, text, label, passages)
-    answer = ollama.generate(model=config["ollama_model"], prompt=prompt)["response"]
-    if config["strip_markdown"]:
-        answer = strip_markdown(answer)
-    return answer, passages
+    prompt = build_prompt(text, label, passages)
+    answer = ollama.generate(model=config["ollama_model"], prompt=prompt, options=LLM_OPTIONS)["response"]
+    # Some models still add bold or bullet markers despite rule 14
+    return strip_markdown(answer), passages
 
 
-def save(results, path):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
-
-
-def run(model_key, input_path=None, output_path=None):
+def run(model_key, input_path=None, output_path=None, resume=False):
     config = MODEL_CONFIGS[model_key]
     input_path = input_path or config["input_path"]
     output_path = output_path or config["output_path"]
@@ -180,11 +116,13 @@ def run(model_key, input_path=None, output_path=None):
         articles = json.load(f)
     text_by_id = {a["article_id"]: f"{a['title']} {a['text']}" for a in articles}
 
-    JUSTIFICATIONS_DIR.mkdir(parents=True, exist_ok=True)
-    results = []
+    results = load_results(output_path, resume)
+    done = done_ids(results)
     print(f"Generating RAG justifications for {len(data)} articles ({config['display_name']})...")
 
     for i, article in enumerate(data):
+        if article["article_id"] in done:
+            continue
         text = text_by_id.get(article["article_id"], article["title"])
         answer, passages = generate_rag_justification(
             config, text, article[label_key], article["entreprise_cible"], article["article_id"])
@@ -200,28 +138,28 @@ def run(model_key, input_path=None, output_path=None):
             "text": text
         })
 
+        save_results(results, output_path)
         print(f"  [{i + 1}/{len(data)}] {article['entreprise_cible']}")
 
-        if (i + 1) % 20 == 0:
-            save(results, output_path)
-
-    save(results, output_path)
+    save_results(results, output_path)
     print(f"\nDone! Saved to {output_path}")
     return results
 
 
-def run_all():
+def run_all(resume=False):
     for model_key in MODEL_CONFIGS:
-        run(model_key)
+        run(model_key, resume=resume)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Generate RAG justifications for one or more models")
     parser.add_argument("--model", nargs="+", choices=list(MODEL_CONFIGS), default=list(MODEL_CONFIGS),
                         help="models to run (default: all)")
+    parser.add_argument("--resume", action="store_true",
+                        help=RESUME_HELP)
     args = parser.parse_args()
     for model_key in args.model:
-        run(model_key)
+        run(model_key, resume=args.resume)
 
 
 if __name__ == "__main__":

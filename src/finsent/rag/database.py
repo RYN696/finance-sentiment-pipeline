@@ -15,6 +15,8 @@ def create_table():
     conn = psycopg2.connect(**POSTGRES_CONFIG)
     cur = conn.cursor()
 
+    # The VECTOR type comes from the pgvector extension, which must be enabled once per database
+    cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS article_passages (
             id SERIAL PRIMARY KEY,

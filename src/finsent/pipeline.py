@@ -4,14 +4,19 @@ Usage (from the project root):
     python -m finsent.pipeline                         # everything except collection (uses existing raw data)
     python -m finsent.pipeline --list                  # list the steps
     python -m finsent.pipeline --only benchmarks       # one or more specific steps
-    python -m finsent.pipeline --from justifications   # resume from a step
+    python -m finsent.pipeline --from justifications   # restart from a step
+    python -m finsent.pipeline --from justifications --resume   # continue an interrupted run
     python -m finsent.pipeline --only collection       # rerun collection (external APIs)
 
 Collection is not run by default: it calls rate-limited APIs
 and overwrites the files in data/raw/.
+
+With --resume, the steps that call an LLM once per article keep the results
+already saved and only process the remaining articles.
 """
 import argparse
 import importlib
+import inspect
 import sys
 import time
 
@@ -69,12 +74,15 @@ def select_steps(only=None, start_from=None):
     return [s for s in STEPS if s[2]]
 
 
-def run_step(name, description, functions):
+def run_step(name, description, functions, resume=False):
     print(f"\n{'=' * 70}\n>>> {name}: {description}\n{'=' * 70}")
     start = time.time()
     for module, function in functions:
-        print(f"\n--- {module}.{function}()")
-        getattr(importlib.import_module(module), function)()
+        func = getattr(importlib.import_module(module), function)
+        # Only the per-article LLM steps accept resume
+        kwargs = {"resume": resume} if "resume" in inspect.signature(func).parameters else {}
+        print(f"\n--- {module}.{function}({'resume=True' if kwargs.get('resume') else ''})")
+        func(**kwargs)
     print(f"\n<<< {name} finished in {time.time() - start:.0f} s")
 
 
@@ -84,8 +92,10 @@ def main():
     group.add_argument("--only", nargs="+", choices=STEP_NAMES, metavar="STEP",
                        help=f"run only these steps ({', '.join(STEP_NAMES)})")
     group.add_argument("--from", dest="start_from", choices=STEP_NAMES, metavar="STEP",
-                       help="resume from this step (included)")
+                       help="start from this step (included)")
     group.add_argument("--list", action="store_true", help="list the steps and exit")
+    parser.add_argument("--resume", action="store_true",
+                        help="in the per-article LLM steps, keep saved results and continue with the remaining articles")
     args = parser.parse_args()
 
     if args.list:
@@ -98,10 +108,10 @@ def main():
     start = time.time()
     for name, description, _, functions in steps:
         try:
-            run_step(name, description, functions)
+            run_step(name, description, functions, resume=args.resume)
         except Exception as error:
             print(f"\nFAILED at step '{name}': {type(error).__name__}: {error}")
-            print(f"After fixing it, resume with: python -m finsent.pipeline --from {name}")
+            print(f"After fixing it, continue with: python -m finsent.pipeline --from {name} --resume")
             sys.exit(1)
 
     print(f"\nPipeline finished in {time.time() - start:.0f} s.")

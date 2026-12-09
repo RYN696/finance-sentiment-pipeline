@@ -1,7 +1,8 @@
 import json
 import ollama
 
-from finsent.config import PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
+from finsent.config import LLM_OPTIONS, PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
+from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 from finsent.utils.parsing import extract_field, clean_risks
 
 # The field names (Entreprise, Secteur...) and "Aucun" are kept as-is: they produce the keys of the saved entity files
@@ -23,7 +24,7 @@ Article: {text}"""
 
 def extract_entities(text):
     prompt = PROMPT_TEMPLATE.format(text=text)
-    response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt)
+    response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt, options=LLM_OPTIONS)
     answer = response["response"]
 
     return {
@@ -33,16 +34,18 @@ def extract_entities(text):
         "risques": clean_risks(extract_field(answer, "Risques"))
     }
 
-def run():
+def run(output_path=None, resume=False):
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 
-    results = []
-    # Create the folder before the loop: the checkpoint saves (every 20 articles) already write into it
-    ENTITIES_DIR.mkdir(parents=True, exist_ok=True)
+    output_path = output_path or (ENTITIES_DIR / "entities_mistral.json")
+    results = load_results(output_path, resume)
+    done = done_ids(results)
     print(f"Extracting entities from {len(articles)} articles...")
 
     for i, article in enumerate(articles):
+        if article["article_id"] in done:
+            continue
         entities = extract_entities(f"{article['title']} {article['text']}")
 
         results.append({
@@ -53,18 +56,12 @@ def run():
             **entities
         })
 
+        save_results(results, output_path)
         print(f"  [{i + 1}/{len(articles)}] {article['entreprise_cible']} -> {entities['secteur']} / {entities['evenement']}")
 
-        if (i + 1) % 20 == 0:
-            with open(ENTITIES_DIR / "entities_mistral.json", "w", encoding="utf-8") as f:
-                json.dump(results, f, ensure_ascii=False, indent=2)
-
-    output_path = ENTITIES_DIR / "entities_mistral.json"
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
-
+    save_results(results, output_path)
     print(f"\nDone! Saved to {output_path}")
     return results
 
 if __name__ == "__main__":
-    run()
+    run(resume=parse_resume_flag("Entity extraction with Mistral"))

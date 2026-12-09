@@ -35,6 +35,10 @@ MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
 MODEL_FINANCE_LLAMA = "martain7r/finance-llama-8b:q4_k_m"
 MODEL_LLAMA3 = "llama3.1:8b"
 
+# Generation options for every Ollama call: temperature 0 makes the model pick the most likely
+# token each time, so the same prompt gives the same answer and the results can be reproduced.
+LLM_OPTIONS = {"temperature": 0, "seed": 42}
+
 
 POSTGRES_CONFIG = {
     "host": os.getenv("POSTGRES_HOST"),

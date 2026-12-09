@@ -120,11 +120,7 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=your_password
 ```
 
-The RAG steps need a PostgreSQL database with the [pgvector](https://github.com/pgvector/pgvector) extension enabled:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-```
+The RAG steps need a PostgreSQL database with the [pgvector](https://github.com/pgvector/pgvector) extension installed on the server. The `rag` step enables it in the database (`CREATE EXTENSION IF NOT EXISTS vector`), which requires a user allowed to create extensions.
 
 ## Usage
 
@@ -134,10 +130,16 @@ CREATE EXTENSION IF NOT EXISTS vector;
 python -m finsent.pipeline                # every step except collection
 python -m finsent.pipeline --list         # list the steps
 python -m finsent.pipeline --only sentiment benchmarks
-python -m finsent.pipeline --from rag     # resume from a given step
+python -m finsent.pipeline --from rag     # start from a given step
 ```
 
 Collection is skipped by default, because it calls external APIs with rate limits. Run it explicitly with `--only collection`.
+
+The steps that call an LLM once per article save their results after every article. If a run is interrupted, add `--resume` to continue where it stopped instead of starting over:
+
+```bash
+python -m finsent.pipeline --from justifications --resume
+```
 
 ### Run a single step
 
@@ -191,7 +193,7 @@ pytest
 
 - **Reference labels.** They come from a vendor's sentiment score rather than human annotation.
 - **Judge bias.** The LLM judge is itself a model, so its scores can be biased and should be read as relative, not absolute.
-- **Prompt sensitivity.** LLM outputs depend on the prompt and are not fully deterministic across runs.
+- **Prompt sensitivity.** LLM outputs depend on the prompt. All Ollama calls use temperature 0 and a fixed seed (`LLM_OPTIONS` in [config.py](src/finsent/config.py)), so reruns are reproducible on the same model version and hardware.
 - **API limits.** Collection is limited by the free tiers of the news APIs.
 
 ## License
