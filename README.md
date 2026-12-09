@@ -36,38 +36,30 @@ Le projet s’articule autour de plusieurs étapes :
 ## Structure du dépôt
 
 ```text
-stage-finance-sentiment/
-├── data/
-│   ├── raw/                     # articles bruts collectés
-│   ├── processed/               # articles normalisés / canoniques
-│   ├── sentiments/              # sorties de sentiment
-│   ├── justifications/          # justifications générées
-│   ├── evaluation/              # évaluations par modèle
-│   ├── reports/                 # benchmarks et comparaisons
-│   ├── entities/                # entités extraites
-│   ├── figures/                 # graphiques et images
-│   └── ...
-├── notebooks/                  # notebooks d’exploration
-├── dashboard/                 # application Streamlit (hors du package)
-├── pyproject.toml             # description du package et dépendances
-├── src/finsent/
-│   ├── config.py               # variables globales et configuration
-│   ├── pipeline.py             # orchestrateur du pipeline
-│   ├── collection/             # scripts de collecte
-│   ├── preprocessing/          # normalisation et fusion des données
+finance-sentiment-pipeline/
+├── src/finsent/                # le pipeline, sous forme de package Python
+│   ├── config.py               # chemins des données, modèles, connexion PostgreSQL
+│   ├── pipeline.py             # orchestrateur (python -m finsent.pipeline)
+│   ├── collection/             # collecte : Alpha Vantage, Marketaux, RSS
+│   ├── preprocessing/          # normalisation, fusion et déduplication
 │   ├── extraction/             # extraction d’entités
 │   ├── sentiment/              # classification du sentiment (FinBERT, Mistral, Finance-Llama)
 │   ├── justification/          # génération des justifications (sans et avec RAG)
-│   ├── rag/                    # base PostgreSQL, embeddings et retrieval
+│   ├── rag/                    # découpage en passages, base PostgreSQL + pgvector, recherche
 │   ├── evaluation/             # LLM-juge et benchmarks
-│   ├── utils/                  # utilitaires partagés
-│   └── __init__.py
-├── archive/
-├── .env                       # variables d’environnement locales (non versionné)
-├── .gitignore
+│   └── utils/                  # parsing des réponses des modèles
+├── dashboard/                  # application Streamlit (hors du package)
+├── data/
+│   ├── raw/                    # articles bruts collectés
+│   ├── processed/              # articles normalisés (articles_canonical.json)
+│   ├── entities/               # entités extraites
+│   ├── sentiments/             # sorties de sentiment, un fichier par modèle
+│   ├── justifications/         # justifications générées
+│   ├── evaluation/             # scores du LLM-juge, un fichier par méthode
+│   └── reports/                # benchmarks finaux
+├── pyproject.toml              # description du package et dépendances
 ├── requirements.txt
-├── README.md
-└── ...
+└── .env                        # clés API et paramètres PostgreSQL (non versionné)
 ```
 
 ## Sources de données
@@ -247,7 +239,6 @@ Le projet produit des artefacts dans les dossiers suivants :
 
 ## Limites et axes d’amélioration
 
-- [src/finsent/pipeline.py](src/finsent/pipeline.py) reste un point de centralisation à compléter,
 - le projet repose sur des modèles locaux et des services externes (Alpha Vantage, Ollama, PostgreSQL),
 - la qualité des justifications dépend fortement du prompt et du modèle choisi,
 - la gestion des erreurs réseau ou des limites API peut être améliorée.

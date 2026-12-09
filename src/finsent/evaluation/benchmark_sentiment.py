@@ -5,7 +5,7 @@ from sklearn.metrics import (
     f1_score, cohen_kappa_score, matthews_corrcoef
 )
 
-from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR, JUSTIFICATIONS_DIR, REPORTS_DIR
+from finsent.config import PROCESSED_DIR, REPORTS_DIR, FINBERT_RESULTS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS
 from finsent.utils.parsing import normalize_label
 
 
@@ -100,9 +100,9 @@ def run():
     print(f"Articles with a native reference: {len(native_by_id)}")
 
     configs = [
-        {"name": "FinBERT", "path": SENTIMENTS_DIR / "sentiment_finbert.json", "label_key": "finbert_label"},
-        {"name": "Mistral", "path": JUSTIFICATIONS_DIR / "mistral_justifications.json", "label_key": "mistral_label"},
-        {"name": "Finance-Llama", "path": SENTIMENTS_DIR / "sentiment_financellama.json", "label_key": "financellama_label"},
+        {"name": "FinBERT", "path": FINBERT_RESULTS, "label_key": "finbert_label"},
+        {"name": "Mistral", "path": MISTRAL_RESULTS, "label_key": "mistral_label"},
+        {"name": "Finance-Llama", "path": FINANCE_LLAMA_RESULTS, "label_key": "financellama_label"},
     ]
 
     results = []

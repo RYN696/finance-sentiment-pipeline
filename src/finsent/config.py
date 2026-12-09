@@ -1,3 +1,4 @@
+"""Project-wide settings: data paths, model names and database connection."""
 from pathlib import Path
 import os
 from dotenv import load_dotenv
@@ -6,38 +7,26 @@ load_dotenv()
 # Project root
 ROOT_DIR = Path(__file__).resolve().parents[2]  # this file is src/finsent/config.py
 
-# Data folders
+# Data folders, in pipeline order
 DATA_DIR = ROOT_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
-
+ENTITIES_DIR = DATA_DIR / "entities"
 SENTIMENTS_DIR = DATA_DIR / "sentiments"
 JUSTIFICATIONS_DIR = DATA_DIR / "justifications"
 EVALUATION_DIR = DATA_DIR / "evaluation"
 REPORTS_DIR = DATA_DIR / "reports"
-ENTITIES_DIR = DATA_DIR / "entities"
-FIGURES_DIR = DATA_DIR / "figures"
-COMPANIES_DIR = DATA_DIR / "companies"
 
-# Raw / prepared files
+# Raw files
 ARTICLES_ALPHAVANTAGE = RAW_DIR / "articles_alphavantage.json"
 
-# Sentiment results
+# Sentiment results (one file per model; the LLM files also hold each model's own justification)
 FINBERT_RESULTS = SENTIMENTS_DIR / "sentiment_finbert.json"
-MISTRAL_RAG_RESULTS = SENTIMENTS_DIR / "sentiment_mistral_rag.json"
+MISTRAL_RESULTS = SENTIMENTS_DIR / "sentiment_mistral.json"
+FINANCE_LLAMA_RESULTS = SENTIMENTS_DIR / "sentiment_financellama.json"
 
-# Justifications and evaluation
+# Justifications
 FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
-EVALUATION_JUSTIFICATIONS = EVALUATION_DIR / "evaluation_justifications_finbert.json"
-EVALUATION_JUSTIFICATIONS_RAG = EVALUATION_DIR / "evaluation_justifications_rag.json"
-MISTRAL_RESULTS = JUSTIFICATIONS_DIR / "mistral_justifications.json"
-
-
-
-# Comparison reports
-COMPARISON_3_METHODS = REPORTS_DIR / "comparaison_3_methodes.json"
-COMPARISON_RAG_API = REPORTS_DIR / "comparaison_mistral_rag_api.json"
-
 
 # Models used
 MODEL_MISTRAL = "mistral"

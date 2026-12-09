@@ -12,7 +12,7 @@ def get_base64_image(image_path):
 
 def sidebar_content():
     logo_path = Path(__file__).resolve().parent / "logos" / "keyrus_ai.png"
-    st.image(str(logo_path), use_container_width=True)
+    st.image(str(logo_path), width="stretch")
     st.markdown('<div class="nav-item-active">Overview</div>', unsafe_allow_html=True)
 
 def companies_carousel():
@@ -25,7 +25,7 @@ def companies_carousel():
     ms = get_base64_image(logos_dir / "microsoft.png")
     tte = get_base64_image(logos_dir / "TTE.png")
     jpm = get_base64_image(logos_dir / "JPM.png")
-    jj = get_base64_image(logos_dir / "JJ.png")
+    jj = get_base64_image(logos_dir / "jj.png")
     meta = get_base64_image(logos_dir / "meta.png")
     goo = get_base64_image(logos_dir / "google.png")
     wlt = get_base64_image(logos_dir / "wl.png")
@@ -215,7 +215,7 @@ def sentiment_distribution_chart(df):
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)"
     )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
 

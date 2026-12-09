@@ -2,7 +2,7 @@ import json
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import torch
 
-from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR
+from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR, FINBERT_RESULTS
 
 def load_model():
     print("Loading the FinBERT model...")
@@ -51,7 +51,7 @@ def run(output_path=None):
         if (i + 1) % 50 == 0:
             print(f"  {i + 1}/{len(articles)} articles processed...")
 
-    output_path = output_path or (SENTIMENTS_DIR / "sentiment_finbert.json")
+    output_path = output_path or FINBERT_RESULTS
     SENTIMENTS_DIR.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)

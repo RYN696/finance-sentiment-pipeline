@@ -11,8 +11,9 @@ import argparse
 import json
 import ollama
 
-from finsent.config import (SENTIMENTS_DIR, JUSTIFICATIONS_DIR, PROCESSED_DIR,
-                    MODEL_LLAMA3, MODEL_MISTRAL, MODEL_FINANCE_LLAMA)
+from finsent.config import (JUSTIFICATIONS_DIR, PROCESSED_DIR,
+                            FINBERT_RESULTS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS,
+                            MODEL_LLAMA3, MODEL_MISTRAL, MODEL_FINANCE_LLAMA)
 from finsent.rag.retrieval import search_similar_passages
 from finsent.utils.parsing import strip_markdown
 
@@ -109,7 +110,7 @@ MODEL_CONFIGS = {
         "numbered_evidence": True,
         "strip_markdown": False,
         # Llama 3.1 justifies the FinBERT labels
-        "input_path": SENTIMENTS_DIR / "sentiment_finbert.json",
+        "input_path": FINBERT_RESULTS,
         "label_key": "finbert_label",
         "output_key": "llama_justification_rag",
         "output_path": JUSTIFICATIONS_DIR / "llama3.1_justifications_rag.json",
@@ -120,7 +121,7 @@ MODEL_CONFIGS = {
         "prompt": MISTRAL_PROMPT,
         "numbered_evidence": False,
         "strip_markdown": False,
-        "input_path": JUSTIFICATIONS_DIR / "mistral_justifications.json",
+        "input_path": MISTRAL_RESULTS,
         "label_key": "mistral_label",
         "output_key": "mistral_justification_rag",
         "output_path": JUSTIFICATIONS_DIR / "mistral_justifications_rag.json",
@@ -131,7 +132,7 @@ MODEL_CONFIGS = {
         "prompt": FINANCE_LLAMA_PROMPT,
         "numbered_evidence": True,
         "strip_markdown": True,
-        "input_path": SENTIMENTS_DIR / "sentiment_financellama.json",
+        "input_path": FINANCE_LLAMA_RESULTS,
         "label_key": "financellama_label",
         "output_key": "financellama_justification_rag",
         "output_path": JUSTIFICATIONS_DIR / "financellama_justifications_rag.json",

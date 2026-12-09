@@ -28,11 +28,6 @@ def normalize_label(label):
     return None
 
 
-def normalize_criterion_name(criterion_name):
-    """Converts a criterion name like 'EvidenceGrounding' to 'evidence_grounding'.
-    Ensures consistent naming, whichever script generates the evaluation."""
-    return re.sub(r'(?<!^)(?=[A-Z])', '_', criterion_name).lower()
-
 def extract_field(response, field_name):
     match = re.search(rf"{field_name}:\s*(.+)", response, re.IGNORECASE)
     return match.group(1).strip() if match else ""

@@ -1,9 +1,8 @@
 import json
-from pathlib import Path
 
 import pandas as pd
 
-from finsent.config import PROCESSED_DIR, REPORTS_DIR, JUSTIFICATIONS_DIR, ENTITIES_DIR
+from finsent.config import PROCESSED_DIR, REPORTS_DIR, ENTITIES_DIR, MISTRAL_RESULTS
 
 
 def load_json(path):
@@ -183,17 +182,14 @@ def load_mistral_news_data():
         articles_list = load_json(articles_path) if articles_path.exists() else []
         
         # 2. Load the Mistral predictions file
-        mistral_path = JUSTIFICATIONS_DIR / "mistral_justifications.json"
+        mistral_path = MISTRAL_RESULTS
         mistral_data = load_json(mistral_path) if mistral_path.exists() else []
         
         # Index by cleaned article_id
         predictions_map = {str(p["article_id"]).strip(): p for p in mistral_data if "article_id" in p}
         
         # 3. Safely load the Mistral entities
-        entities_path = Path(__file__).resolve().parent.parent / "entities" / "entities_mistral.json"
-        if not entities_path.exists():
-            entities_path = ENTITIES_DIR / "entities_mistral.json"
-            
+        entities_path = ENTITIES_DIR / "entities_mistral.json"
         entities_data = load_json(entities_path) if entities_path.exists() else []
         # Index by cleaned article_id
         entities_map = {str(e["article_id"]).strip(): e for e in entities_data if "article_id" in e}
@@ -230,18 +226,5 @@ def load_mistral_news_data():
                 })
                 
         return combined_carousel_data
-    except Exception:
-        return []
-
-def get_all_companies():
-    """Returns the sorted list of all companies in articles_canonical.json"""
-    json_path = PROCESSED_DIR / "articles_canonical.json"
-    try:
-        if json_path.exists():
-            with open(json_path, "r", encoding="utf-8") as f:
-                articles = json.load(f)
-            companies = sorted(set(a.get("entreprise_cible", "") for a in articles if a.get("entreprise_cible")))
-            return companies
-        return []
     except Exception:
         return []

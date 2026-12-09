@@ -1,9 +1,8 @@
 import json
 import ollama
 
-from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR
+from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR, FINANCE_LLAMA_RESULTS, MODEL_FINANCE_LLAMA
 from finsent.utils.parsing import extract_label, extract_justification, strip_markdown
-from finsent.config import MODEL_FINANCE_LLAMA
 
 
 PROMPT_TEMPLATE = """Analyze the sentiment of this financial news article for investors.
@@ -25,7 +24,7 @@ def run(output_path=None):
 
     print(f"Processing {len(articles)} articles with Finance-Llama-8B...")
     results = []
-    output_path = output_path or (SENTIMENTS_DIR / "sentiment_financellama.json")
+    output_path = output_path or FINANCE_LLAMA_RESULTS
     SENTIMENTS_DIR.mkdir(parents=True, exist_ok=True)
 
     for i, article in enumerate(articles):
