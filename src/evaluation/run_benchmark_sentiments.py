@@ -9,6 +9,7 @@ from sklearn.metrics import (
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, SENTIMENTS_DIR, JUSTIFICATIONS_DIR, REPORTS_DIR
+from utils.text_parsing import normaliser_label
 
 
 def convertir_natif(label, score):
@@ -45,15 +46,19 @@ def comparer_methode(nom, chemin_fichier, label_key, natif_par_id):
         data = json.load(f)
 
     lignes = []
+    non_exploitables = 0
     for article in data:
         aid = article.get("article_id")
         natif = natif_par_id.get(aid)
-        predit = article.get(label_key)
-        # Normaliser "mixed" -> "neutral"
-        if predit == "mixed":
-            predit = "neutral"
+        # "mixed" -> "neutral", "neutraljustification" -> "neutral", "non_detecte" -> None
+        predit = normaliser_label(article.get(label_key))
+        if natif and predit is None:
+            non_exploitables += 1
         if natif and predit:
             lignes.append({"native": natif, "predicted": predit})
+
+    if non_exploitables:
+        print(f"\n{nom} : {non_exploitables} prédiction(s) non exploitable(s) ignorée(s).")
 
     df = pd.DataFrame(lignes)
 
