@@ -1,8 +1,13 @@
+"""LLM-as-judge evaluation: a judge model (Qwen) scores each justification from 1 to 5 on 7 criteria.
+
+Usage (from the project root):
+    python -m finsent.evaluation.llm_judge    # evaluate every justification file listed in CONFIGS
+"""
 import json
 import re
 import ollama
 
-from finsent.config import EVALUATION_DIR, PROCESSED_DIR, MODEL_QWEN_JUDGE
+from finsent.config import EVALUATION_DIR, PROCESSED_DIR, JUSTIFICATIONS_DIR, MODEL_QWEN_JUDGE
 
 CRITERIA = ["Faithfulness", "Relevance", "Completeness", "Clarity", "Hallucination", "Consistency", "EvidenceGrounding"]
 
@@ -89,3 +94,37 @@ def run(justifications_path, label_key, justification_key, output_path, text_key
 
     print(f"Done! Saved to {output_path}")
     return results
+
+
+# Justification files to evaluate (only the first 100 articles of each, to limit judge calls)
+CONFIGS = [
+    {
+        "name": "financellama_rag",
+        "path": JUSTIFICATIONS_DIR / "financellama_justifications_rag.json",
+        "label_key": "financellama_label",
+        "justification_key": "financellama_justification_rag",
+        "need_join": False
+    }
+]
+
+
+def run_all():
+    for cfg in CONFIGS:
+        if not cfg["path"].exists():
+            print(f"File not found, skipping: {cfg['path']}")
+            continue
+
+        output_path = EVALUATION_DIR / f"evaluation_{cfg['name']}.json"
+        print(f"\n=== Evaluation: {cfg['name']} ===")
+        run(
+            justifications_path=cfg["path"],
+            label_key=cfg["label_key"],
+            justification_key=cfg["justification_key"],
+            output_path=output_path,
+            need_join=cfg["need_join"],
+            max_articles=100
+        )
+
+
+if __name__ == "__main__":
+    run_all()

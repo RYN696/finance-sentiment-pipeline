@@ -2,7 +2,7 @@ import json
 import ollama
 
 from finsent.config import PROCESSED_DIR, MISTRAL_RESULTS, SENTIMENTS_DIR, MODEL_MISTRAL
-from finsent.utils.text_parsing import extract_label, extract_justification
+from finsent.utils.parsing import extract_label, extract_justification
 
 PROMPT_TEMPLATE = """You are a financial analyst classifying the sentiment of a news article for investors.
 

@@ -1,19 +1,37 @@
+"""PostgreSQL + pgvector database for RAG: creates the passages table and fills it with embedded chunks.
+
+Usage (from the project root):
+    python -m finsent.rag.database    # create the table if needed, then (re)populate it
+"""
 import json
-import re
 import psycopg2
 from sentence_transformers import SentenceTransformer
 
 from finsent.config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
+from finsent.rag.chunking import split_into_chunks
 
-def split_sentences(text):
-    """Splits into sentences only on . ! ? followed by a space and then a capital letter, digit or quote.
-    A plain split(".") cut "$94.9 billion", "3.5%" or "Vanguard Group Inc., and ..." into pieces."""
-    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"“\'])', text)
-    return [s.strip() for s in sentences if len(s.strip()) > 10]
 
-def split_into_chunks(text, sentences_per_chunk=2):
-    sentences = split_sentences(text)
-    return [" ".join(sentences[i:i + sentences_per_chunk]) for i in range(0, len(sentences), sentences_per_chunk)]
+def create_table():
+    conn = psycopg2.connect(**POSTGRES_CONFIG)
+    cur = conn.cursor()
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS article_passages (
+            id SERIAL PRIMARY KEY,
+            article_id TEXT,
+            title TEXT,
+            entreprise_cible TEXT,
+            chunk_text TEXT,
+            chunk_index INTEGER,
+            embedding VECTOR(768)
+        )
+    """)
+
+    conn.commit()
+    cur.close()
+    conn.close()
+    print("Table 'article_passages' created successfully.")
+
 
 def populate():
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
@@ -56,5 +74,11 @@ def populate():
 
     print(f"\nDone! {total_chunks} chunks inserted from {len(articles)} articles.")
 
-if __name__ == "__main__":
+
+def build():
+    create_table()
     populate()
+
+
+if __name__ == "__main__":
+    build()

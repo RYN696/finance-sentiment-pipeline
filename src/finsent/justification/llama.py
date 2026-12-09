@@ -1,3 +1,5 @@
+"""Justifications without RAG: Llama 3.1 explains each FinBERT label using only the article itself
+(the "Llama3.1" method in the justification benchmark)."""
 import json
 import ollama
 

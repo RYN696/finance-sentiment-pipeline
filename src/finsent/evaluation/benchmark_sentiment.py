@@ -6,7 +6,7 @@ from sklearn.metrics import (
 )
 
 from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR, JUSTIFICATIONS_DIR, REPORTS_DIR
-from finsent.utils.text_parsing import normalize_label
+from finsent.utils.parsing import normalize_label
 
 
 def convert_native(label, score):

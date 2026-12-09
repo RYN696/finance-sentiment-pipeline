@@ -2,7 +2,7 @@ import json
 import ollama
 
 from finsent.config import PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
-from finsent.utils.text_parsing import extract_field, clean_risks
+from finsent.utils.parsing import extract_field, clean_risks
 
 # The field names (Entreprise, Secteur...) and "Aucun" are kept as-is: they produce the keys of the saved entity files
 PROMPT_TEMPLATE = """Extract information from this financial news article. Be extremely concise — a few words per field, not sentences.

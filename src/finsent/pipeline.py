@@ -20,35 +20,34 @@ import time
 # Modules are imported only when their step runs (avoids loading FinBERT, Ollama, etc. for nothing).
 STEPS = [
     ("collection", "Article collection (Alpha Vantage, Marketaux, RSS)", False, [
-        ("finsent.data_collection.collect_alphavantage", "collect"),
-        ("finsent.data_collection.collect_marketaux", "collect"),
-        ("finsent.data_collection.collect_rss", "collect"),
+        ("finsent.collection.alphavantage", "collect"),
+        ("finsent.collection.marketaux", "collect"),
+        ("finsent.collection.rss", "collect"),
     ]),
     ("normalization", "Normalization, merging and deduplication -> articles_canonical.json", True, [
         ("finsent.preprocessing.normalize", "normalize"),
     ]),
     ("entities", "Entity extraction (Mistral)", True, [
-        ("finsent.extraction.extract_entities", "run"),
+        ("finsent.extraction.entities", "run"),
     ]),
     ("sentiment", "Sentiment classification (FinBERT, Mistral, Finance-Llama)", True, [
-        ("finsent.sentiment.run_finbert", "run"),
-        ("finsent.sentiment.run_mistral", "run"),
-        ("finsent.sentiment.run_financellama", "run"),
+        ("finsent.sentiment.finbert", "run"),
+        ("finsent.sentiment.mistral", "run"),
+        ("finsent.sentiment.finance_llama", "run"),
     ]),
     ("rag", "Vector database: table creation and population (PostgreSQL + pgvector)", True, [
-        ("finsent.rag.setup_database", "create_table"),
-        ("finsent.rag.populate_database", "populate"),
+        ("finsent.rag.database", "build"),
     ]),
     ("justifications", "Justification generation (Llama 3.1 with and without RAG; Mistral and Finance-Llama with RAG)", True, [
-        ("finsent.sentiment.justify_finbert", "run"),
-        ("finsent.sentiment.justify_rag", "run_all"),
+        ("finsent.justification.llama", "run"),
+        ("finsent.justification.rag", "run_all"),
     ]),
     ("evaluation", "Justification evaluation by an LLM judge (Qwen)", True, [
-        ("finsent.evaluation.run_evaluate_all", "run_all"),
+        ("finsent.evaluation.llm_judge", "run_all"),
     ]),
     ("benchmarks", "Sentiment and justification benchmarks -> data/reports/", True, [
-        ("finsent.evaluation.run_benchmark_sentiments", "run"),
-        ("finsent.evaluation.run_benchmark_justifications", "run"),
+        ("finsent.evaluation.benchmark_sentiment", "run"),
+        ("finsent.evaluation.benchmark_justification", "run"),
     ]),
 ]
 

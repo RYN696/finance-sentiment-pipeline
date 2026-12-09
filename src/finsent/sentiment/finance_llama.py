@@ -2,7 +2,7 @@ import json
 import ollama
 
 from finsent.config import PROCESSED_DIR, SENTIMENTS_DIR
-from finsent.utils.text_parsing import extract_label, extract_justification, strip_markdown
+from finsent.utils.parsing import extract_label, extract_justification, strip_markdown
 from finsent.config import MODEL_FINANCE_LLAMA
 
 

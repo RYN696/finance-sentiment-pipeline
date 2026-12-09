@@ -53,12 +53,13 @@ stage-finance-sentiment/
 ├── src/finsent/
 │   ├── config.py               # variables globales et configuration
 │   ├── pipeline.py             # orchestrateur du pipeline
-│   ├── data_collection/        # scripts de collecte
+│   ├── collection/             # scripts de collecte
 │   ├── preprocessing/          # normalisation et fusion des données
 │   ├── extraction/             # extraction d’entités
-│   ├── sentiment/              # scripts de classification et justifications
+│   ├── sentiment/              # classification du sentiment (FinBERT, Mistral, Finance-Llama)
+│   ├── justification/          # génération des justifications (sans et avec RAG)
 │   ├── rag/                    # base PostgreSQL, embeddings et retrieval
-│   ├── evaluation/             # benchmark et évaluation des justifications
+│   ├── evaluation/             # LLM-juge et benchmarks
 │   ├── utils/                  # utilitaires partagés
 │   └── __init__.py
 ├── archive/
@@ -143,16 +144,16 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-> Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/finsent/rag/setup_database.py](src/finsent/rag/setup_database.py).
+> Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/finsent/rag/database.py](src/finsent/rag/database.py).
 
 ## Pipeline de traitement
 
 ### 1) Collecte des données
 
 ```bash
-python -m finsent.data_collection.collect_alphavantage
-python -m finsent.data_collection.collect_marketaux
-python -m finsent.data_collection.collect_rss
+python -m finsent.collection.alphavantage
+python -m finsent.collection.marketaux
+python -m finsent.collection.rss
 ```
 
 Les fichiers sont enregistrés dans le dossier data/raw/.
@@ -168,7 +169,7 @@ Cela produit un fichier canonique dans data/processed/articles_canonical.json.
 ### 3) Extraction d’entités
 
 ```bash
-python -m finsent.extraction.extract_entities
+python -m finsent.extraction.entities
 ```
 
 ### 4) Analyse de sentiment
@@ -176,8 +177,9 @@ python -m finsent.extraction.extract_entities
 Différentes méthodes sont utilisées :
 
 ```bash
-python -m finsent.sentiment.run_finbert
-python -m finsent.sentiment.run_mistral
+python -m finsent.sentiment.finbert
+python -m finsent.sentiment.mistral
+python -m finsent.sentiment.finance_llama
 ```
 
 Les résultats sont enregistrés dans data/sentiments/.
@@ -185,8 +187,8 @@ Les résultats sont enregistrés dans data/sentiments/.
 ### 5) Génération de justifications
 
 ```bash
-python -m finsent.sentiment.justify_finbert
-python -m finsent.sentiment.justify_rag            # all models, or --model llama mistral financellama
+python -m finsent.justification.llama
+python -m finsent.justification.rag          # all models, or --model llama mistral financellama
 ```
 
 ### 6) Base vectorielle RAG
@@ -194,8 +196,7 @@ python -m finsent.sentiment.justify_rag            # all models, or --model llam
 Avant utilisation de la partie RAG, il faut créer la table et peupler la base :
 
 ```bash
-python -m finsent.rag.setup_database
-python -m finsent.rag.populate_database
+python -m finsent.rag.database
 ```
 
 La recherche sémantique est ensuite gérée dans [src/finsent/rag/retrieval.py](src/finsent/rag/retrieval.py).
@@ -203,9 +204,9 @@ La recherche sémantique est ensuite gérée dans [src/finsent/rag/retrieval.py]
 ### 7) Évaluation des modèles
 
 ```bash
-python -m finsent.evaluation.run_benchmark_sentiments
-python -m finsent.evaluation.run_benchmark_justifications
-python -m finsent.evaluation.run_evaluate_all
+python -m finsent.evaluation.llm_judge
+python -m finsent.evaluation.benchmark_sentiment
+python -m finsent.evaluation.benchmark_justification
 ```
 
 Les résultats sont stockés dans data/reports/ et data/evaluation/.
