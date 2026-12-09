@@ -58,7 +58,8 @@ finance-sentiment-pipeline/
 │   ├── evaluation/             # scores du LLM-juge, un fichier par méthode
 │   └── reports/                # benchmarks finaux
 ├── pyproject.toml              # description du package et dépendances
-├── requirements.txt
+├── requirements.txt            # dépendances directes, versions figées
+├── .env.example                # modèle des variables d'environnement
 └── .env                        # clés API et paramètres PostgreSQL (non versionné)
 ```
 
@@ -125,15 +126,20 @@ Les modèles référencés dans la configuration peuvent être ajustés dans [sr
 
 ### 4) Configurer les variables d’environnement
 
-Créez un fichier .env à la racine du projet avec, au minimum :
+Copiez le modèle fourni puis remplissez vos propres valeurs :
+
+```bash
+cp .env.example .env
+```
 
 ```env
 ALPHAVANTAGE_KEY=votre_cle_alpha_vantage
+MARKETAUX_KEY=votre_cle_marketaux
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=finance_sentiment
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
+POSTGRES_PASSWORD=votre_mot_de_passe
 ```
 
 > Le projet utilise PostgreSQL pour la banque vectorielle RAG. Le script de création de table est dans [src/finsent/rag/database.py](src/finsent/rag/database.py).
