@@ -5,8 +5,9 @@ import ollama
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
-from utils.text_parsing import extraire_champ, nettoyer_risques
+from utils.text_parsing import extract_field, clean_risks
 
+# The field names (Entreprise, Secteur...) and "Aucun" are kept as-is: they produce the keys of the saved entity files
 PROMPT_TEMPLATE = """Extract information from this financial news article. Be extremely concise — a few words per field, not sentences.
 
 Respond in this EXACT format, nothing else:
@@ -21,52 +22,52 @@ Secteur: Technology
 Evenement: Quarterly earnings
 Risques: Supply chain disruption
 
-Article: {texte}"""
+Article: {text}"""
 
-def extraire_entites(texte):
-    prompt = PROMPT_TEMPLATE.format(texte=texte)
+def extract_entities(text):
+    prompt = PROMPT_TEMPLATE.format(text=text)
     response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt)
-    reponse = response["response"]
+    answer = response["response"]
 
     return {
-        "entreprise_detectee": extraire_champ(reponse, "Entreprise"),
-        "secteur": extraire_champ(reponse, "Secteur"),
-        "evenement": extraire_champ(reponse, "Evenement"),
-        "risques": nettoyer_risques(extraire_champ(reponse, "Risques"))
+        "entreprise_detectee": extract_field(answer, "Entreprise"),
+        "secteur": extract_field(answer, "Secteur"),
+        "evenement": extract_field(answer, "Evenement"),
+        "risques": clean_risks(extract_field(answer, "Risques"))
     }
 
 def run():
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 
-    resultats = []
+    results = []
     # Create the folder before the loop: the checkpoint saves (every 20 articles) already write into it
     ENTITIES_DIR.mkdir(parents=True, exist_ok=True)
-    print(f"Extraction d'entités sur {len(articles)} articles...")
+    print(f"Extracting entities from {len(articles)} articles...")
 
     for i, article in enumerate(articles):
-        entites = extraire_entites(f"{article['title']} {article['text']}")
+        entities = extract_entities(f"{article['title']} {article['text']}")
 
-        resultats.append({
+        results.append({
             "article_id": article["article_id"],
             "title": article["title"],
             "source_name": article["source_name"],
             "entreprise_cible": article["entreprise_cible"],
-            **entites
+            **entities
         })
 
-        print(f"  [{i + 1}/{len(articles)}] {article['entreprise_cible']} -> {entites['secteur']} / {entites['evenement']}")
+        print(f"  [{i + 1}/{len(articles)}] {article['entreprise_cible']} -> {entities['secteur']} / {entities['evenement']}")
 
         if (i + 1) % 20 == 0:
             with open(ENTITIES_DIR / "entities_mistral.json", "w", encoding="utf-8") as f:
-                json.dump(resultats, f, ensure_ascii=False, indent=2)
+                json.dump(results, f, ensure_ascii=False, indent=2)
 
     output_path = ENTITIES_DIR / "entities_mistral.json"
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(resultats, f, ensure_ascii=False, indent=2)
+        json.dump(results, f, ensure_ascii=False, indent=2)
 
-    print(f"\nTerminé ! Sauvegardé dans {output_path}")
-    return resultats
+    print(f"\nDone! Saved to {output_path}")
+    return results
 
 if __name__ == "__main__":
     run()

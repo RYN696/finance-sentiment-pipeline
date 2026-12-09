@@ -5,7 +5,7 @@ import psycopg2
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import POSTGRES_CONFIG
 
-def creer_table():
+def create_table():
     conn = psycopg2.connect(**POSTGRES_CONFIG)
     cur = conn.cursor()
 
@@ -24,7 +24,7 @@ def creer_table():
     conn.commit()
     cur.close()
     conn.close()
-    print("Table 'article_passages' créée avec succès.")
+    print("Table 'article_passages' created successfully.")
 
 if __name__ == "__main__":
-    creer_table()
+    create_table()

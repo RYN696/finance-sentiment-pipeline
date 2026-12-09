@@ -14,21 +14,21 @@ def get_model():
         _model = SentenceTransformer(MODEL_EMBEDDINGS)
     return _model
 
-def rechercher_passages_similaires(texte_article, entreprise_cible=None, k=5, exclure_article_id=None):
+def search_similar_passages(article_text, target_company=None, k=5, exclude_article_id=None):
     """Returns the k passages closest to the text.
-    exclure_article_id: id of the current article, to exclude its own passages.
+    exclude_article_id: id of the current article, to exclude its own passages.
     Without it, the article's own chunks are always the closest match
     and RAG just feeds the article back to the model."""
     model = get_model()
-    embedding = model.encode([texte_article])[0].tolist()
+    embedding = model.encode([article_text])[0].tolist()
 
     conditions, params = [], [embedding]
-    if entreprise_cible is not None:
+    if target_company is not None:
         conditions.append("entreprise_cible = %s")
-        params.append(entreprise_cible)
-    if exclure_article_id is not None:
+        params.append(target_company)
+    if exclude_article_id is not None:
         conditions.append("article_id <> %s")
-        params.append(exclure_article_id)
+        params.append(exclude_article_id)
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     params.append(k)
 
@@ -44,16 +44,16 @@ def rechercher_passages_similaires(texte_article, entreprise_cible=None, k=5, ex
          params
     )
 
-    resultats = cur.fetchall()
+    results = cur.fetchall()
     cur.close()
     conn.close()
 
     return [
         {"article_id": r[0], "title": r[1], "chunk_text": r[2], "distance": r[3]}
-        for r in resultats
+        for r in results
     ]
 
 if __name__ == "__main__":
-    resultats = rechercher_passages_similaires("Apple reported record quarterly revenue", entreprise_cible="Apple")
-    for r in resultats:
+    results = search_similar_passages("Apple reported record quarterly revenue", target_company="Apple")
+    for r in results:
         print(f"[{r['distance']:.3f}] {r['title']} -> {r['chunk_text'][:100]}")

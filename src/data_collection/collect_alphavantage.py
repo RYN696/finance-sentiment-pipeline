@@ -16,13 +16,13 @@ load_dotenv()
 API_KEY = os.getenv("ALPHAVANTAGE_KEY")
 
 # Maximum number of articles kept PER company
-MAX_ARTICLES_PAR_ENTREPRISE = 20
+MAX_ARTICLES_PER_COMPANY = 20
 
 # Pause between requests
-TEMPS_ATTENTE = 12
+WAIT_SECONDS = 12
 
 
-ENTREPRISES = {
+COMPANIES = {
     "TotalEnergies": "TTE",
     "Sanofi": "SNY",
     "Apple": "AAPL",
@@ -40,23 +40,23 @@ ENTREPRISES = {
 
 # ARTICLE COLLECTION
 
-def collecter():
+def collect():
 
     if not API_KEY:
-        print("ERREUR : la clé ALPHAVANTAGE_KEY est introuvable.")
-        print("Vérifie ton fichier .env")
+        print("ERROR: the ALPHAVANTAGE_KEY key was not found.")
+        print("Check your .env file")
         return
 
     url = "https://www.alphavantage.co/query"
 
-    tous_les_articles = []
+    all_articles = []
 
-    print("DÉBUT DE LA COLLECTE")
+    print("STARTING COLLECTION")
 
 
-    for entreprise, ticker in ENTREPRISES.items():
+    for company, ticker in COMPANIES.items():
 
-        print(f"\nRecherche des articles pour {entreprise} ({ticker})...")
+        print(f"\nFetching articles for {company} ({ticker})...")
 
         params = {
             "function": "NEWS_SENTIMENT",
@@ -77,41 +77,41 @@ def collecter():
             data = response.json()
 
         except requests.exceptions.RequestException as e:
-            print(f"Erreur réseau pour {entreprise} : {e}")
+            print(f"Network error for {company}: {e}")
             continue
 
         except ValueError:
-            print(f"Erreur : réponse JSON invalide pour {entreprise}")
+            print(f"Error: invalid JSON response for {company}")
             continue
 
         if "feed" in data:
 
-            articles = data["feed"][:MAX_ARTICLES_PAR_ENTREPRISE]
+            articles = data["feed"][:MAX_ARTICLES_PER_COMPANY]
 
             print(
-                f"{entreprise} ({ticker}) : "
-                f"{len(data['feed'])} reçus → "
-                f"{len(articles)} conservés"
+                f"{company} ({ticker}): "
+                f"{len(data['feed'])} received → "
+                f"{len(articles)} kept"
             )
 
             # Add the company name
             for article in articles:
 
-                article["entreprise_cible"] = entreprise
+                article["entreprise_cible"] = company
                 article["ticker_cible"] = ticker
 
-                tous_les_articles.append(article)
+                all_articles.append(article)
 
         else:
 
             print(
-                f"Erreur pour {entreprise} : "
+                f"Error for {company}: "
                 f"{data.get('Information', data.get('Note', data))}"
             )
 
         # Wait to respect the API rate limits
-        print(f"Attente de {TEMPS_ATTENTE} secondes...")
-        time.sleep(TEMPS_ATTENTE)
+        print(f"Waiting {WAIT_SECONDS} seconds...")
+        time.sleep(WAIT_SECONDS)
 
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -123,7 +123,7 @@ def collecter():
     ) as f:
 
         json.dump(
-            tous_les_articles,
+            all_articles,
             f,
             ensure_ascii=False,
             indent=2
@@ -131,17 +131,17 @@ def collecter():
 
 
     print("\n" + "=" * 60)
-    print("COLLECTE TERMINÉE")
+    print("COLLECTION FINISHED")
     print("=" * 60)
 
     print(
-        f"Total : {len(tous_les_articles)} articles sauvegardés"
+        f"Total: {len(all_articles)} articles saved"
     )
 
     print(
-        f"Fichier : {ARTICLES_ALPHAVANTAGE}"
+        f"File: {ARTICLES_ALPHAVANTAGE}"
     )
 
 
 if __name__ == "__main__":
-    collecter()
+    collect()

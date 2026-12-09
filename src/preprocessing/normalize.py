@@ -9,13 +9,13 @@ from sentence_transformers import SentenceTransformer
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import RAW_DIR, PROCESSED_DIR, MODEL_EMBEDDINGS
 
-def generer_id(url, title, source_name):
+def make_id(url, title, source_name):
     base = url if url else f"{source_name}_{title}"
     return hashlib.md5(base.encode("utf-8")).hexdigest()
 
-def normaliser_alphavantage(article):
+def normalize_alphavantage(article):
     return {
-        "article_id": generer_id(article.get("url"), article["title"], "alphavantage"),
+        "article_id": make_id(article.get("url"), article["title"], "alphavantage"),
         "title": article["title"],
         "text": article.get("summary", ""),
         "source_name": "alphavantage",
@@ -27,9 +27,9 @@ def normaliser_alphavantage(article):
         "metadata": {"topics": article.get("topics", [])}
     }
 
-def normaliser_marketaux(article):
+def normalize_marketaux(article):
     return {
-        "article_id": generer_id(article.get("url"), article["title"], "marketaux"),
+        "article_id": make_id(article.get("url"), article["title"], "marketaux"),
         "title": article["title"],
         "text": article.get("summary", ""),
         "source_name": "marketaux",
@@ -41,9 +41,9 @@ def normaliser_marketaux(article):
         "metadata": {"match_score": article.get("match_score")}
     }
 
-def normaliser_rss(article):
+def normalize_rss(article):
     return {
-        "article_id": generer_id(article.get("url"), article["title"], "rss"),
+        "article_id": make_id(article.get("url"), article["title"], "rss"),
         "title": article["title"],
         "text": article.get("summary", ""),
         "source_name": "rss",
@@ -55,93 +55,93 @@ def normaliser_rss(article):
         "metadata": {}
     }
 
-def fusionner_doublons_exacts(tous_les_articles):
+def merge_exact_duplicates(all_articles):
     """Groups articles sharing the same article_id (exact copies), keeping track of ALL their original sources."""
-    par_id = {}
-    for a in tous_les_articles:
-        if a["article_id"] not in par_id:
+    by_id = {}
+    for a in all_articles:
+        if a["article_id"] not in by_id:
             a["exact_duplicate_sources"] = [a["source_name"]]
-            par_id[a["article_id"]] = a
+            by_id[a["article_id"]] = a
         else:
-            existant = par_id[a["article_id"]]
-            if a["source_name"] not in existant["exact_duplicate_sources"]:
-                existant["exact_duplicate_sources"].append(a["source_name"])
-    return list(par_id.values())
+            existing = by_id[a["article_id"]]
+            if a["source_name"] not in existing["exact_duplicate_sources"]:
+                existing["exact_duplicate_sources"].append(a["source_name"])
+    return list(by_id.values())
 
-def marquer_confirmation_cross_source(articles, seuil=0.75):
+def mark_cross_source_confirmation(articles, threshold=0.75):
     """Detects DIFFERENT articles (different texts) that cover the same topic, using semantic similarity."""
-    print("Calcul de la confirmation cross-source...")
+    print("Computing cross-source confirmation...")
     model = SentenceTransformer(MODEL_EMBEDDINGS)
 
-    par_entreprise = defaultdict(list)
+    by_company = defaultdict(list)
     for a in articles:
-        par_entreprise[a["entreprise_cible"]].append(a)
+        by_company[a["entreprise_cible"]].append(a)
 
-    for entreprise, groupe in par_entreprise.items():
-        if len(groupe) < 2:
-            for a in groupe:
+    for company, group in by_company.items():
+        if len(group) < 2:
+            for a in group:
                 a["similar_sources"] = [a["source_name"]]
             continue
 
-        textes = [f"{a['title']} {a['text']}" for a in groupe]
-        embeddings = model.encode(textes, show_progress_bar=False)
+        texts = [f"{a['title']} {a['text']}" for a in group]
+        embeddings = model.encode(texts, show_progress_bar=False)
 
-        for i, a in enumerate(groupe):
-            sources_confirmantes = {a["source_name"]}
-            for j, b in enumerate(groupe):
+        for i, a in enumerate(group):
+            confirming_sources = {a["source_name"]}
+            for j, b in enumerate(group):
                 if i == j or a["source_name"] == b["source_name"]:
                     continue
                 sim = np.dot(embeddings[i], embeddings[j]) / (
                     np.linalg.norm(embeddings[i]) * np.linalg.norm(embeddings[j])
                 )
-                if sim >= seuil:
-                    sources_confirmantes.add(b["source_name"])
-            a["similar_sources"] = sorted(sources_confirmantes)
+                if sim >= threshold:
+                    confirming_sources.add(b["source_name"])
+            a["similar_sources"] = sorted(confirming_sources)
 
     return articles
 
-def normaliser():
-    tous_les_articles = []
+def normalize():
+    all_articles = []
 
     with open(RAW_DIR / "articles_alphavantage.json", "r", encoding="utf-8") as f:
         for a in json.load(f):
-            tous_les_articles.append(normaliser_alphavantage(a))
+            all_articles.append(normalize_alphavantage(a))
 
     with open(RAW_DIR / "articles_marketaux.json", "r", encoding="utf-8") as f:
         for a in json.load(f):
-            tous_les_articles.append(normaliser_marketaux(a))
+            all_articles.append(normalize_marketaux(a))
 
     rss_path = RAW_DIR / "articles_rss.json"
     if rss_path.exists():
         with open(rss_path, "r", encoding="utf-8") as f:
             for a in json.load(f):
-                tous_les_articles.append(normaliser_rss(a))
+                all_articles.append(normalize_rss(a))
 
-    print(f"Total avant fusion des doublons exacts : {len(tous_les_articles)}")
-    articles_uniques = fusionner_doublons_exacts(tous_les_articles)
-    print(f"Total après fusion : {len(articles_uniques)}")
-    print("\nRépartition par source (source d'origine retenue) :")
-    print(Counter(a["source_name"] for a in articles_uniques))
+    print(f"Total before merging exact duplicates: {len(all_articles)}")
+    unique_articles = merge_exact_duplicates(all_articles)
+    print(f"Total after merging: {len(unique_articles)}")
+    print("\nBreakdown by source (original source kept):")
+    print(Counter(a["source_name"] for a in unique_articles))
 
-    articles_uniques = marquer_confirmation_cross_source(articles_uniques)
+    unique_articles = mark_cross_source_confirmation(unique_articles)
 
     # Final merge: a source "confirms" an article if it has an exact copy OR a similar article
-    for a in articles_uniques:
-        toutes_sources = set(a["exact_duplicate_sources"]) | set(a["similar_sources"])
-        a["confirmed_by_sources"] = sorted(toutes_sources)
+    for a in unique_articles:
+        all_sources = set(a["exact_duplicate_sources"]) | set(a["similar_sources"])
+        a["confirmed_by_sources"] = sorted(all_sources)
         del a["exact_duplicate_sources"]
         del a["similar_sources"]
 
-    nb_confirmes = sum(1 for a in articles_uniques if len(a["confirmed_by_sources"]) > 1)
-    print(f"\nArticles confirmés par plusieurs sources (copie exacte ou similaire) : {nb_confirmes} / {len(articles_uniques)}")
+    confirmed_count = sum(1 for a in unique_articles if len(a["confirmed_by_sources"]) > 1)
+    print(f"\nArticles confirmed by several sources (exact copy or similar): {confirmed_count} / {len(unique_articles)}")
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     output_path = PROCESSED_DIR / "articles_canonical.json"
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(articles_uniques, f, ensure_ascii=False, indent=2)
+        json.dump(unique_articles, f, ensure_ascii=False, indent=2)
 
-    print(f"\nSauvegardé dans {output_path}")
-    return articles_uniques
+    print(f"\nSaved to {output_path}")
+    return unique_articles
 
 if __name__ == "__main__":
-    normaliser()
+    normalize()

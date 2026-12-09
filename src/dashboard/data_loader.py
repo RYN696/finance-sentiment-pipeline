@@ -227,31 +227,31 @@ def load_mistral_news_data():
                     "title": pred.get("title", art.get("title", "No Title")),
                     "text": art.get("text", art.get("summary", "No Content Available...")),
                     "source": art.get("source_name", "Financial News").upper(),
-                    "entreprise_cible": art.get("entreprise_cible", ""),
+                    "company": art.get("entreprise_cible", ""),
                     
                     # Read the exact Mistral keys
                     "sentiment": str(pred.get("mistral_label", "Neutral")).capitalize(),
-                    "justification": pred.get("mistral_justification", "Aucune justification disponible."),
+                    "justification": pred.get("mistral_justification", "No justification available."),
                     
-                    # Read the entity keys (secteur, evenement, risques)
-                    "secteur": ent.get("secteur", ent.get("Secteur", "N/A")),
-                    "evenement": ent.get("evenement", ent.get("Événement", "N/A")),
-                    "risques": ent.get("risques", ent.get("Risques", "Aucun"))
+                    # Read the entity keys (stored as secteur, evenement, risques in the data files)
+                    "sector": ent.get("secteur", ent.get("Secteur", "N/A")),
+                    "event": ent.get("evenement", ent.get("Événement", "N/A")),
+                    "risks": ent.get("risques", ent.get("Risques", ""))
                 })
                 
         return combined_carousel_data
     except Exception:
         return []
 
-def get_all_entreprises():
+def get_all_companies():
     """Returns the sorted list of all companies in articles_canonical.json"""
     json_path = PROCESSED_DIR / "articles_canonical.json"
     try:
         if json_path.exists():
             with open(json_path, "r", encoding="utf-8") as f:
                 articles = json.load(f)
-            entreprises = sorted(set(a.get("entreprise_cible", "") for a in articles if a.get("entreprise_cible")))
-            return entreprises
+            companies = sorted(set(a.get("entreprise_cible", "") for a in articles if a.get("entreprise_cible")))
+            return companies
         return []
     except Exception:
         return []

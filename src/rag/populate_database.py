@@ -2,27 +2,27 @@ import json
 import re
 import sys
 from pathlib import Path
-import psycopg2 
+import psycopg2
 from sentence_transformers import SentenceTransformer
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
 
-def decouper_en_phrases(texte):
+def split_sentences(text):
     """Splits into sentences only on . ! ? followed by a space and then a capital letter, digit or quote.
     A plain split(".") cut "$94.9 billion", "3.5%" or "Vanguard Group Inc., and ..." into pieces."""
-    phrases = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"“\'])', texte)
-    return [p.strip() for p in phrases if len(p.strip()) > 10]
+    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"“\'])', text)
+    return [s.strip() for s in sentences if len(s.strip()) > 10]
 
-def decouper_en_chunks(texte, phrases_par_chunk=2):
-    phrases = decouper_en_phrases(texte)
-    return [" ".join(phrases[i:i + phrases_par_chunk]) for i in range(0, len(phrases), phrases_par_chunk)]
+def split_into_chunks(text, sentences_per_chunk=2):
+    sentences = split_sentences(text)
+    return [" ".join(sentences[i:i + sentences_per_chunk]) for i in range(0, len(sentences), sentences_per_chunk)]
 
-def peupler():
+def populate():
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 
-    print(f"Chargement du modèle d'embeddings...")
+    print("Loading the embedding model...")
     model = SentenceTransformer(MODEL_EMBEDDINGS)
 
     conn = psycopg2.connect(**POSTGRES_CONFIG)
@@ -33,8 +33,8 @@ def peupler():
 
     total_chunks = 0
     for i, article in enumerate(articles):
-        texte_complet = f"{article['title']}. {article['text']}"
-        chunks = decouper_en_chunks(texte_complet)
+        full_text = f"{article['title']}. {article['text']}"
+        chunks = split_into_chunks(full_text)
 
         if not chunks:
             continue
@@ -50,14 +50,14 @@ def peupler():
             total_chunks += 1
 
         if (i + 1) % 20 == 0:
-            print(f"  {i + 1}/{len(articles)} articles traités, {total_chunks} chunks insérés...")
+            print(f"  {i + 1}/{len(articles)} articles processed, {total_chunks} chunks inserted...")
             conn.commit()
 
     conn.commit()
     cur.close()
     conn.close()
 
-    print(f"\nTerminé ! {total_chunks} chunks insérés depuis {len(articles)} articles.")
+    print(f"\nDone! {total_chunks} chunks inserted from {len(articles)} articles.")
 
 if __name__ == "__main__":
-    peupler()
+    populate()

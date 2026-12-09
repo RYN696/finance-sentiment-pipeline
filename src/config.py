@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
-# Project root 
+# Project root
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 # Data folders
@@ -23,20 +23,20 @@ COMPANIES_DIR = DATA_DIR / "companies"
 ARTICLES_ALPHAVANTAGE = RAW_DIR / "articles_alphavantage.json"
 
 # Sentiment results
-RESULTATS_FINBERT = SENTIMENTS_DIR / "sentiment_finbert.json"
-RESULTATS_MISTRAL_RAG = SENTIMENTS_DIR / "sentiment_mistral_rag.json"
+FINBERT_RESULTS = SENTIMENTS_DIR / "sentiment_finbert.json"
+MISTRAL_RAG_RESULTS = SENTIMENTS_DIR / "sentiment_mistral_rag.json"
 
 # Justifications and evaluation
 FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
 EVALUATION_JUSTIFICATIONS = EVALUATION_DIR / "evaluation_justifications_finbert.json"
 EVALUATION_JUSTIFICATIONS_RAG = EVALUATION_DIR / "evaluation_justifications_rag.json"
-RESULTATS_MISTRAL = JUSTIFICATIONS_DIR / "mistral_justifications.json"
+MISTRAL_RESULTS = JUSTIFICATIONS_DIR / "mistral_justifications.json"
 
 
 
 # Comparison reports
-COMPARAISON_3_METHODES = REPORTS_DIR / "comparaison_3_methodes.json"
-COMPARAISON_RAG_API = REPORTS_DIR / "comparaison_mistral_rag_api.json"
+COMPARISON_3_METHODS = REPORTS_DIR / "comparaison_3_methodes.json"
+COMPARISON_RAG_API = REPORTS_DIR / "comparaison_mistral_rag_api.json"
 
 
 # Models used

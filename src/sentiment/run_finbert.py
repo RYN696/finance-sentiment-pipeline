@@ -7,38 +7,38 @@ import torch
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, SENTIMENTS_DIR
 
-def charger_modele():
-    print("Chargement du modèle FinBERT...")
+def load_model():
+    print("Loading the FinBERT model...")
     tokenizer = AutoTokenizer.from_pretrained("ProsusAI/finbert")
     model = AutoModelForSequenceClassification.from_pretrained("ProsusAI/finbert")
     model.eval()
     return tokenizer, model
 
-def analyser_sentiment(texte, tokenizer, model):
-    inputs = tokenizer(texte, return_tensors="pt", truncation=True, max_length=512)
+def analyze_sentiment(text, tokenizer, model):
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
     with torch.no_grad():
         outputs = model(**inputs)
     scores = torch.nn.functional.softmax(outputs.logits, dim=1)[0].tolist()
     # Label order is read from the model (config.id2label) instead of being assumed
     labels = [model.config.id2label[i].lower() for i in range(len(scores))]
-    resultat = {labels[i]: round(scores[i], 4) for i in range(len(labels))}
-    label_final = labels[scores.index(max(scores))]
-    return label_final, resultat
+    result = {labels[i]: round(scores[i], 4) for i in range(len(labels))}
+    final_label = labels[scores.index(max(scores))]
+    return final_label, result
 
 def run(output_path=None):
-    tokenizer, model = charger_modele()
+    tokenizer, model = load_model()
 
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
 
-    print(f"Analyse de {len(articles)} articles avec FinBERT...")
-    resultats = []
+    print(f"Analyzing {len(articles)} articles with FinBERT...")
+    results = []
 
     for i, article in enumerate(articles):
-        texte = f"{article['title']} {article['text']}"
-        label, scores = analyser_sentiment(texte, tokenizer, model)
+        text = f"{article['title']} {article['text']}"
+        label, scores = analyze_sentiment(text, tokenizer, model)
 
-        resultats.append({
+        results.append({
             "article_id": article["article_id"],
             "title": article["title"],
             "source_name": article["source_name"],
@@ -52,15 +52,15 @@ def run(output_path=None):
         })
 
         if (i + 1) % 50 == 0:
-            print(f"  {i + 1}/{len(articles)} articles traités...")
+            print(f"  {i + 1}/{len(articles)} articles processed...")
 
     output_path = output_path or (SENTIMENTS_DIR / "sentiment_finbert.json")
     SENTIMENTS_DIR.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(resultats, f, ensure_ascii=False, indent=2)
+        json.dump(results, f, ensure_ascii=False, indent=2)
 
-    print(f"\nTerminé ! Résultats sauvegardés dans {output_path}")
-    return resultats
+    print(f"\nDone! Results saved to {output_path}")
+    return results
 
 if __name__ == "__main__":
     run()

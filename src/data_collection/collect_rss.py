@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import RAW_DIR
 
-FLUX_PAR_TICKER = {
+FEEDS_BY_TICKER = {
     "TotalEnergies": "TTE", "LVMH": "LVMUY", "Sanofi": "SNY",
     "Apple": "AAPL", "Microsoft": "MSFT", "Amazon": "AMZN",
     "Tesla": "TSLA", "Google": "GOOGL", "Meta": "META",
@@ -20,48 +20,48 @@ FLUX_PAR_TICKER = {
 
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-def recuperer_summary(url, max_caracteres=800):
+def fetch_summary(url, max_chars=800):
     try:
         response = requests.get(url, headers=HEADERS, timeout=5)
         soup = BeautifulSoup(response.content, "html.parser")
-        paragraphes = soup.find_all("p")
-        texte = " ".join(p.get_text(strip=True) for p in paragraphes if len(p.get_text(strip=True)) > 40)
-        return texte[:max_caracteres]
+        paragraphs = soup.find_all("p")
+        text = " ".join(p.get_text(strip=True) for p in paragraphs if len(p.get_text(strip=True)) > 40)
+        return text[:max_chars]
     except Exception:
         return ""
 
-def collecter():
-    tous_les_articles = []
+def collect():
+    all_articles = []
 
-    for entreprise, ticker in FLUX_PAR_TICKER.items():
-        url_flux = f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}&region=US&lang=en-US"
-        feed = feedparser.parse(url_flux)
-        print(f"{entreprise} ({ticker}) : {len(feed.entries)} articles trouvés dans le flux")
+    for company, ticker in FEEDS_BY_TICKER.items():
+        feed_url = f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={ticker}&region=US&lang=en-US"
+        feed = feedparser.parse(feed_url)
+        print(f"{company} ({ticker}): {len(feed.entries)} articles found in the feed")
 
         for entry in feed.entries[:5]:  # limit of 5 per company
-            titre = entry.get("title", "")
-            lien = entry.get("link", "")
-            summary = recuperer_summary(lien) if lien else ""
+            title = entry.get("title", "")
+            link = entry.get("link", "")
+            summary = fetch_summary(link) if link else ""
 
-            tous_les_articles.append({
-                "entreprise_cible": entreprise,
-                "title": titre,
+            all_articles.append({
+                "entreprise_cible": company,
+                "title": title,
                 "summary": summary,
                 "source": "Yahoo Finance RSS",
-                "url": lien,
+                "url": link,
                 "published_at": entry.get("published", "")
             })
             time.sleep(0.3)
 
-    print(f"\nTotal articles collectés : {len(tous_les_articles)}")
+    print(f"\nTotal articles collected: {len(all_articles)}")
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     output_path = RAW_DIR / "articles_rss.json"
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(tous_les_articles, f, ensure_ascii=False, indent=2)
+        json.dump(all_articles, f, ensure_ascii=False, indent=2)
 
-    print(f"Sauvegardé dans {output_path}")
-    return tous_les_articles
+    print(f"Saved to {output_path}")
+    return all_articles
 
 if __name__ == "__main__":
-    collecter()
+    collect()

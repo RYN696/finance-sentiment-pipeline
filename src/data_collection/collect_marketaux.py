@@ -12,7 +12,7 @@ from config import RAW_DIR
 load_dotenv()
 API_KEY = os.getenv("MARKETAUX_KEY")
 
-ENTREPRISES = {
+COMPANIES = {
     "TotalEnergies": "TTE", "LVMH": "MC", "Sanofi": "SNY",
     "Air Liquide": "AI", "Schneider Electric": "SU", "BNP Paribas": "BNP",
     "AXA": "CS", "Danone": "BN", "Airbus": "AIR",
@@ -23,19 +23,19 @@ ENTREPRISES = {
     "Coca-Cola": "KO", "Netflix": "NFLX", "Disney": "DIS", "Intel": "INTC"
 }
 
-def collecter():
+def collect():
     url = "https://api.marketaux.com/v1/news/all"
-    
+
     output_path = RAW_DIR / "articles_marketaux.json"
     if output_path.exists():
         with open(output_path, "r", encoding="utf-8") as f:
-            tous_les_articles = json.load(f)
+            all_articles = json.load(f)
     else:
-        tous_les_articles = []
+        all_articles = []
 
-    urls_existantes = {a["url"] for a in tous_les_articles}  # avoids duplicates
+    existing_urls = {a["url"] for a in all_articles}  # avoids duplicates
 
-    for entreprise, symbol in ENTREPRISES.items():
+    for company, symbol in COMPANIES.items():
         params = {
             "symbols": symbol,
             "filter_entities": "true",
@@ -48,34 +48,34 @@ def collecter():
         data = response.json()
 
         if "data" in data:
-            print(f"{entreprise} ({symbol}) : {len(data['data'])} articles récupérés")
+            print(f"{company} ({symbol}): {len(data['data'])} articles fetched")
             for article in data["data"]:
-                if article["url"] in urls_existantes:
+                if article["url"] in existing_urls:
                     continue  # already present, skip
-                
-                entite = next((e for e in article["entities"] if e["symbol"] == symbol), None)
-                tous_les_articles.append({
-                    "entreprise_cible": entreprise,
+
+                entity = next((e for e in article["entities"] if e["symbol"] == symbol), None)
+                all_articles.append({
+                    "entreprise_cible": company,
                     "title": article["title"],
                     "summary": article["description"],
                     "source": article["source"],
                     "url": article["url"],
                     "published_at": article["published_at"],
-                    "match_score": entite["match_score"] if entite else None,
-                    "marketaux_sentiment": entite["sentiment_score"] if entite else None
+                    "match_score": entity["match_score"] if entity else None,
+                    "marketaux_sentiment": entity["sentiment_score"] if entity else None
                 })
-                urls_existantes.add(article["url"])
+                existing_urls.add(article["url"])
         else:
-            print(f"Erreur pour {entreprise} :", data)
+            print(f"Error for {company}:", data)
 
         time.sleep(1)
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(tous_les_articles, f, ensure_ascii=False, indent=2)
+        json.dump(all_articles, f, ensure_ascii=False, indent=2)
 
-    print(f"\nTotal cumulé : {len(tous_les_articles)} articles sauvegardés dans {output_path}")
-    return tous_les_articles
+    print(f"\nCumulative total: {len(all_articles)} articles saved to {output_path}")
+    return all_articles
 
 if __name__ == "__main__":
-    collecter()
+    collect()

@@ -5,14 +5,14 @@ import ollama
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, MODEL_MISTRAL, JUSTIFICATIONS_DIR
-from rag.retrieval import rechercher_passages_similaires
+from rag.retrieval import search_similar_passages
 
 PROMPT_TEMPLATE = """You are a financial analyst writing a concise justification for a sentiment classification.
 
 Sentiment classification: {label}
 
 MAIN ARTICLE:
-{texte}
+{text}
 
 RETRIEVED EVIDENCE:
 The following passages were retrieved using semantic similarity.
@@ -41,16 +41,16 @@ Before writing the justification, identify the most useful information from the 
 Respond in exactly this format:
 Justification: [2-3 concise sentences]"""
 
-def construire_bloc_evidence(passages):
+def build_evidence_block(passages):
     if not passages:
         return "No additional evidence found."
     return "\n".join(f"- {p['chunk_text']}" for p in passages)
 
-def generer_justification_rag(texte, label, entreprise_cible, article_id=None):
-    passages = rechercher_passages_similaires(texte, entreprise_cible=entreprise_cible, k=5, exclure_article_id=article_id)
-    evidence = construire_bloc_evidence(passages)
+def generate_rag_justification(text, label, target_company, article_id=None):
+    passages = search_similar_passages(text, target_company=target_company, k=5, exclude_article_id=article_id)
+    evidence = build_evidence_block(passages)
 
-    prompt = PROMPT_TEMPLATE.format(label=label, texte=texte, evidence=evidence)
+    prompt = PROMPT_TEMPLATE.format(label=label, text=text, evidence=evidence)
     response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt)
     return response["response"], passages
 
@@ -63,37 +63,37 @@ def run(input_path=None, output_path=None):
 
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
         articles = json.load(f)
-    texte_par_id = {a["article_id"]: f"{a['title']} {a['text']}" for a in articles}
+    text_by_id = {a["article_id"]: f"{a['title']} {a['text']}" for a in articles}
 
-    resultats = []
-    print(f"Génération de justifications RAG pour {len(data)} articles (Mistral)...")
+    results = []
+    print(f"Generating RAG justifications for {len(data)} articles (Mistral)...")
 
     for i, article in enumerate(data):
-        texte = texte_par_id.get(article["article_id"], article["title"])
-        reponse, passages = generer_justification_rag(texte, article["mistral_label"], article["entreprise_cible"], article["article_id"])
+        text = text_by_id.get(article["article_id"], article["title"])
+        answer, passages = generate_rag_justification(text, article["mistral_label"], article["entreprise_cible"], article["article_id"])
 
-        resultats.append({
+        results.append({
             "article_id": article["article_id"],
             "title": article["title"],
             "source_name": article["source_name"],
             "entreprise_cible": article["entreprise_cible"],
             "mistral_label": article["mistral_label"],
-            "mistral_justification_rag": reponse.replace("Justification:", "").strip(),
+            "mistral_justification_rag": answer.replace("Justification:", "").strip(),
             "evidence_used": [p["chunk_text"] for p in passages],
-            "text": texte
+            "text": text
         })
 
         print(f"  [{i + 1}/{len(data)}] {article['entreprise_cible']}")
 
         if (i + 1) % 20 == 0:
             with open(output_path, "w", encoding="utf-8") as f:
-                json.dump(resultats, f, ensure_ascii=False, indent=2)
+                json.dump(results, f, ensure_ascii=False, indent=2)
 
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(resultats, f, ensure_ascii=False, indent=2)
+        json.dump(results, f, ensure_ascii=False, indent=2)
 
-    print(f"\nTerminé ! Sauvegardé dans {output_path}")
-    return resultats
+    print(f"\nDone! Saved to {output_path}")
+    return results
 
 if __name__ == "__main__":
     run()

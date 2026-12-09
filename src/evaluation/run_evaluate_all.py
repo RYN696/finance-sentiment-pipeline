@@ -18,11 +18,11 @@ CONFIGS = [
 def run_all():
     for cfg in CONFIGS:
         if not cfg["path"].exists():
-            print(f"Fichier introuvable, on saute : {cfg['path']}")
+            print(f"File not found, skipping: {cfg['path']}")
             continue
 
         output_path = EVALUATION_DIR / f"evaluation_{cfg['name']}.json"
-        print(f"\n=== Évaluation : {cfg['name']} ===")
+        print(f"\n=== Evaluation: {cfg['name']} ===")
         run(
             justifications_path=cfg["path"],
             label_key=cfg["label_key"],

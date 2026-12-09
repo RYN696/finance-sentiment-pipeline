@@ -78,7 +78,7 @@ def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
         
     html_kpis = (
         '<div class="kpi-row">'
-            '<!-- Carte 1: Total Articles -->'
+            '<!-- Card 1: Total Articles -->'
             '<div class="kpi-card">'
                 '<div class="kpi-content">'
                     '<p class="kpi-title">Total Articles</p>'
@@ -87,7 +87,7 @@ def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
                 '</div>'
             '</div>'
 
-            '<!-- Carte 2: Best Model (Sentiment) -->'
+            '<!-- Card 2: Best Model (Sentiment) -->'
             '<div class="kpi-card">'
                 '<div class="kpi-content">'
                     '<p class="kpi-title">Best Model (Sentiment)</p>'
@@ -96,7 +96,7 @@ def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
                 '</div>'
             '</div>'
 
-            '<!-- Carte 3: Best Global Score (RAG) -->'
+            '<!-- Card 3: Best Global Score (RAG) -->'
             '<div class="kpi-card">'
                 '<div class="kpi-content">'
                     '<p class="kpi-title">Best Global Score (RAG)</p>'
@@ -104,7 +104,7 @@ def kpi_cards(count, best_model, accuracy_val, rag_name, rag_score):
                     f'<p class="kpi-subtitle">{rag_name}</p>'
                 '</div>'
             '</div>'
-            '<!-- Carte 4: Data Sources (Alignement Horizontal Strict & Agrandi) -->'
+            '<!-- Card 4: Data Sources (single horizontal row, larger) -->'
             '<div class="kpi-card" style="min-width: 320px !important;">'
                 '<div class="kpi-content" style="width: 100%;"> '
                     '<p class="kpi-title" style="margin-bottom: 8px !important;">Data Sources</p>'
@@ -127,7 +127,7 @@ def sentiment_benchmark_table(df):
     st.markdown("<h6 style='margin:0 0 4px 0; font-size:13px; font-weight:600;'>Sentiment Model Comparison</h6>", unsafe_allow_html=True)
     
     if df.empty:
-        st.info("Aucune donnée disponible pour le tableau de benchmark.")
+        st.info("No data available for the benchmark table.")
         return
 
     # Force lowercase column names so calculations stay consistent
@@ -159,7 +159,7 @@ def rag_benchmark_table(df):
     st.markdown("<h6 style='margin:0 0 4px 0; font-size:13px; font-weight:600;'>🔮 Justification Quality Benchmark (RAG vs No-RAG)</h6>", unsafe_allow_html=True)
     
     if df.empty:
-        st.info("Aucune donnée disponible.")
+        st.info("No data available.")
         return
         
     # Exact column order, using the full real names
@@ -181,7 +181,7 @@ def sentiment_distribution_chart(df):
     st.markdown("##### Native Sentiment Distribution")
     
     if df.empty:
-        st.info("Aucune donnée de sentiment disponible.")
+        st.info("No sentiment data available.")
         return
 
     # KEYRUS LOGO COLORS: navy blue, bright blue, orange
@@ -223,16 +223,16 @@ def latest_financial_news_carousel(articles_list):
     st.markdown("<h6 style='margin:0 0 6px 0; font-size:15px; font-weight:700;'>📰 Latest Financial News</h6>", unsafe_allow_html=True)
 
     search_query = st.text_input(
-        "Rechercher une entreprise",
-        placeholder="Ex: TotalEnergies, Apple, Sanofi...",
-        key="entreprise_search",
+        "Search for a company",
+        placeholder="e.g. TotalEnergies, Apple, Sanofi...",
+        key="company_search",
         label_visibility="collapsed"
     )
 
     if search_query.strip():
         filtered_list = [
             a for a in articles_list
-            if search_query.strip().lower() in a.get("entreprise_cible", "").lower()
+            if search_query.strip().lower() in a.get("company", "").lower()
         ]
     else:
         filtered_list = articles_list
@@ -242,7 +242,7 @@ def latest_financial_news_carousel(articles_list):
         st.session_state.last_search = search_query
 
     if not filtered_list:
-        st.info(f"Aucun article trouvé pour « {search_query} ».")
+        st.info(f'No article found for "{search_query}".')
         return
 
     if "news_index" not in st.session_state:
@@ -258,9 +258,11 @@ def latest_financial_news_carousel(articles_list):
     badge_color = "#10b981" if sent.upper() == "POSITIVE" else "#ef4444" if sent.upper() == "NEGATIVE" else "#64748b"
     bg_badge = "#f0fdf4" if sent.upper() == "POSITIVE" else "#fef2f2" if sent.upper() == "NEGATIVE" else "#f8fafc"
 
-    secteur_text = str(current_art.get('secteur') or 'N/A')
-    evenement_text = str(current_art.get('evenement') or 'N/A')
-    risques_text = str(current_art.get('risques') or 'Aucun')
+    sector_text = str(current_art.get('sector') or 'N/A')
+    event_text = str(current_art.get('event') or 'N/A')
+    # "Aucun" (French for "none") is the value stored in the entity files
+    risks_value = str(current_art.get('risks') or '')
+    risks_text = 'None' if risks_value.strip().lower() in ('', 'aucun') else risks_value
     text_content = str(current_art.get('text', ''))
 
     html_card = f"""
@@ -272,9 +274,9 @@ def latest_financial_news_carousel(articles_list):
         <h2 class="news-premium-title-full">{current_art['title']}</h2>
         <p class="news-body-text-full">{text_content}</p>
         <div class="entities-container-row">
-            <span class="entity-mini-tag"><b>Sector:</b> {secteur_text}</span>
-            <span class="entity-mini-tag"><b>Event:</b> {evenement_text}</span>
-            <span class="entity-mini-tag riesgos-tag"><b>Risks:</b> {risques_text}</span>
+            <span class="entity-mini-tag"><b>Sector:</b> {sector_text}</span>
+            <span class="entity-mini-tag"><b>Event:</b> {event_text}</span>
+            <span class="entity-mini-tag risks-tag"><b>Risks:</b> {risks_text}</span>
         </div>
         <div class="news-divider"></div>
         <div class="news-justification-section-full">
