@@ -44,7 +44,7 @@ MODEL_MISTRAL = "mistral"
 MODEL_QWEN_JUDGE = "qwen2.5:7b"
 MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
 MODEL_FINANCE_LLAMA = "martain7r/finance-llama-8b:q4_k_m"
-MODEL_LLAMA3 = " llama3.1:8b"
+MODEL_LLAMA3 = "llama3.1:8b"
 
 
 POSTGRES_CONFIG = {
