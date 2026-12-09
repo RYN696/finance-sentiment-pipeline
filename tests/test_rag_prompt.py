@@ -23,15 +23,15 @@ def test_generate_rag_justification_strips_markdown(monkeypatch):
         calls["search"] = (target_company, exclude_article_id)
         return [{"chunk_text": "Passage."}]
 
-    def fake_generate(model, prompt, options):
-        calls["generate"] = (model, options)
-        return {"response": "Justification: **Strong** demand."}
+    def fake_generate(prompt, model):
+        calls["generate"] = model
+        return "Justification: **Strong** demand."
 
     monkeypatch.setattr(rag, "search_similar_passages", fake_search)
-    monkeypatch.setattr(rag.ollama, "generate", fake_generate)
+    monkeypatch.setattr(rag, "generate", fake_generate)
 
     for key, config in rag.MODEL_CONFIGS.items():
         answer, passages = rag.generate_rag_justification(config, "Text.", "positive", "ACME", "id-1")
         assert answer == "Justification: Strong demand."
         assert calls["search"] == ("ACME", "id-1")  # the article's own passages are excluded
-        assert calls["generate"] == (config["ollama_model"], rag.LLM_OPTIONS)
+        assert calls["generate"] == config["model"]

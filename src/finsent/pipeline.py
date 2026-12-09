@@ -22,7 +22,7 @@ import time
 
 
 # (name, description, run by default, [(module, function), ...])
-# Modules are imported only when their step runs (avoids loading FinBERT, Ollama, etc. for nothing).
+# Modules are imported only when their step runs (avoids loading FinBERT or the embedding model for nothing).
 STEPS = [
     ("collection", "Article collection (Alpha Vantage, Marketaux, RSS)", False, [
         ("finsent.collection.alphavantage", "collect"),
@@ -47,7 +47,7 @@ STEPS = [
         ("finsent.justification.llama", "run"),
         ("finsent.justification.rag", "run_all"),
     ]),
-    ("evaluation", "Justification evaluation by an LLM judge (Qwen)", True, [
+    ("evaluation", "Justification evaluation by an LLM judge", True, [
         ("finsent.evaluation.llm_judge", "run_all"),
     ]),
     ("benchmarks", "Sentiment and justification benchmarks -> data/reports/", True, [

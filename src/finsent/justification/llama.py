@@ -1,9 +1,9 @@
 """Justifications without RAG: Llama 3.1 explains each FinBERT label using only the article itself
 (the "Llama3.1" method in the justification benchmark)."""
 import json
-import ollama
 
-from finsent.config import LLM_OPTIONS, FINBERT_RESULTS, FINBERT_JUSTIFICATIONS, PROCESSED_DIR, MODEL_LLAMA3
+from finsent.config import FINBERT_RESULTS, FINBERT_JUSTIFICATIONS, PROCESSED_DIR, MODEL_LLAMA3
+from finsent.llm import generate
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 
 def justify_sentiment(text, label):
@@ -12,8 +12,7 @@ Explain in 1-2 sentences, in English only, why this sentiment is consistent with
 Respond only with the justification in English, without repeating the label.
 
 Article: {text}"""
-    response = ollama.generate(model=MODEL_LLAMA3, prompt=prompt, options=LLM_OPTIONS)
-    return response["response"].strip()
+    return generate(prompt, model=MODEL_LLAMA3).strip()
 
 def run(finbert_results_path=None, articles_path=None, output_path=None, resume=False):
     finbert_results_path = finbert_results_path or FINBERT_RESULTS

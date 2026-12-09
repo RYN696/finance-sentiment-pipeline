@@ -10,11 +10,11 @@ Usage (from the project root):
 """
 import argparse
 import json
-import ollama
 
-from finsent.config import (LLM_OPTIONS, JUSTIFICATIONS_DIR, PROCESSED_DIR,
+from finsent.config import (JUSTIFICATIONS_DIR, PROCESSED_DIR,
                             FINBERT_RESULTS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS,
                             MODEL_LLAMA3, MODEL_MISTRAL, MODEL_FINANCE_LLAMA)
+from finsent.llm import generate
 from finsent.rag.retrieval import search_similar_passages
 from finsent.utils.checkpoint import RESUME_HELP, done_ids, load_results, save_results
 from finsent.utils.parsing import strip_markdown
@@ -54,12 +54,12 @@ IMPORTANT RULES:
 Respond in exactly this format:
 Justification: [2-3 concise sentences]"""
 
-# What differs between models: the Ollama model and the files. The output files and keys are
+# What differs between models: the model name and the files. The output files and keys are
 # the ones the evaluation scripts and the dashboard already read.
 MODEL_CONFIGS = {
     "llama": {
         "display_name": "Llama 3.1",
-        "ollama_model": MODEL_LLAMA3,
+        "model": MODEL_LLAMA3,
         # Llama 3.1 justifies the FinBERT labels
         "input_path": FINBERT_RESULTS,
         "label_key": "finbert_label",
@@ -68,7 +68,7 @@ MODEL_CONFIGS = {
     },
     "mistral": {
         "display_name": "Mistral",
-        "ollama_model": MODEL_MISTRAL,
+        "model": MODEL_MISTRAL,
         "input_path": MISTRAL_RESULTS,
         "label_key": "mistral_label",
         "output_key": "mistral_justification_rag",
@@ -76,7 +76,7 @@ MODEL_CONFIGS = {
     },
     "financellama": {
         "display_name": "Finance-Llama",
-        "ollama_model": MODEL_FINANCE_LLAMA,
+        "model": MODEL_FINANCE_LLAMA,
         "input_path": FINANCE_LLAMA_RESULTS,
         "label_key": "financellama_label",
         "output_key": "financellama_justification_rag",
@@ -98,7 +98,7 @@ def build_prompt(text, label, passages):
 def generate_rag_justification(config, text, label, target_company, article_id=None):
     passages = search_similar_passages(text, target_company=target_company, k=5, exclude_article_id=article_id)
     prompt = build_prompt(text, label, passages)
-    answer = ollama.generate(model=config["ollama_model"], prompt=prompt, options=LLM_OPTIONS)["response"]
+    answer = generate(prompt, model=config["model"])
     # Some models still add bold or bullet markers despite rule 14
     return strip_markdown(answer), passages
 

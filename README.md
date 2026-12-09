@@ -2,7 +2,7 @@
 
 An end-to-end pipeline that collects financial news, classifies the sentiment of each article toward a target company, and explains each prediction in natural language. It compares a finance-specific encoder (FinBERT) with local LLMs (Mistral, Finance-Llama). It also tests whether retrieval-augmented generation (RAG) produces better-grounded explanations.
 
-Everything runs locally: models are served with [Ollama](https://ollama.com), and the vector store is PostgreSQL with pgvector.
+The LLMs run on any OpenAI-compatible provider, chosen in `.env`: [Ollama](https://ollama.com) on your own machine or a free cloud GPU, or a hosted API (Groq, Gemini). The vector store is PostgreSQL with pgvector.
 
 ## Pipeline
 
@@ -20,7 +20,7 @@ News APIs and RSS ─► Normalization and ─► Entity extraction ─► Senti
 4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama.
 5. **RAG vector store.** Articles are split into sentence-level passages and embedded with `BAAI/bge-base-en-v1.5`. The passages are stored in PostgreSQL with pgvector. When retrieving evidence, the article's own passages are excluded, so it cannot cite itself.
 6. **Justifications.** An LLM explains each predicted label, with and without retrieved evidence.
-7. **Evaluation.** Qwen 2.5 acts as a judge and scores each justification on seven criteria (faithfulness, relevance, completeness, clarity, hallucination, consistency, evidence grounding).
+7. **Evaluation.** An LLM judge (Qwen 2.5 by default) scores each justification on seven criteria (faithfulness, relevance, completeness, clarity, hallucination, consistency, evidence grounding).
 8. **Dashboard.** A Streamlit app presents the benchmarks, the sentiment distribution and a news feed with the extracted entities.
 
 ## Results
@@ -70,7 +70,7 @@ The `data/` folder holds the results of a full run, so the benchmarks and the da
 ## Tech stack
 
 - **Python 3.10+:** pandas, NumPy, scikit-learn
-- **Models:** Hugging Face Transformers (FinBERT), sentence-transformers (BGE embeddings), PyTorch, Ollama (Mistral, Llama 3.1, Finance-Llama, Qwen 2.5)
+- **Models:** Hugging Face Transformers (FinBERT), sentence-transformers (BGE embeddings), PyTorch; Mistral, Llama 3.1, Finance-Llama and Qwen 2.5 through an OpenAI-compatible client (Ollama, Groq, Gemini)
 - **Storage:** PostgreSQL with pgvector, psycopg2
 - **Dashboard:** Streamlit and Plotly
 - **Testing:** pytest
@@ -91,7 +91,19 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-### 3. Install Ollama and pull the models
+### 3. Choose where the LLMs run
+
+All LLM calls go through [src/finsent/llm.py](src/finsent/llm.py), which talks to any OpenAI-compatible API. Set `LLM_PROVIDER` in `.env`:
+
+| Provider | Best for | Setup |
+|---|---|---|
+| `ollama` (default) | Full runs on a machine with a large enough GPU, or a free Kaggle GPU; fully local | Install [Ollama](https://ollama.com) and pull the models (below) |
+| `groq` | Fast runs and a large judge model, within free daily quotas | Free API key from [console.groq.com](https://console.groq.com) in `GROQ_API_KEY` |
+| `gemini` | Same, with Google's models | Free API key from [Google AI Studio](https://aistudio.google.com) in `GEMINI_API_KEY` |
+
+The judge can use its own provider (`JUDGE_PROVIDER`), for example generation on Ollama and judging with a larger model on Groq. Each provider names its models differently, so the model names can be set in `.env` too (`MODEL_MISTRAL`, `MODEL_LLAMA3`, `MODEL_FINANCE_LLAMA`, `MODEL_JUDGE`). Finance-Llama is only available through Ollama.
+
+Models for the default Ollama setup:
 
 ```bash
 ollama pull mistral
@@ -100,7 +112,7 @@ ollama pull martain7r/finance-llama-8b:q4_k_m
 ollama pull qwen2.5:7b
 ```
 
-Model names can be changed in [src/finsent/config.py](src/finsent/config.py).
+Rate limits are retried automatically with backoff. If a daily quota runs out, the run stops with a message; continue it later with `--resume`.
 
 ### 4. Configure the environment variables
 
@@ -113,6 +125,10 @@ Then fill in `.env` with your own values:
 ```env
 ALPHAVANTAGE_KEY=your_alphavantage_key
 MARKETAUX_KEY=your_marketaux_key
+LLM_PROVIDER=ollama
+JUDGE_PROVIDER=ollama
+GROQ_API_KEY=your_groq_key        # only for the groq provider
+GEMINI_API_KEY=your_gemini_key    # only for the gemini provider
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=finance_sentiment
@@ -182,7 +198,7 @@ streamlit run dashboard/app.py
 
 ## Tests
 
-The unit tests cover parsing of model answers, sentence chunking, extraction of the judge's scores and the benchmark metrics. They need neither Ollama nor PostgreSQL.
+The unit tests cover parsing of model answers, sentence chunking, the LLM client (with a fake HTTP server), resuming runs, the RAG prompt, extraction of the judge's scores and the benchmark metrics. They need no LLM, no API key and no PostgreSQL.
 
 ```bash
 pip install -e ".[dev]"
@@ -193,7 +209,7 @@ pytest
 
 - **Reference labels.** They come from a vendor's sentiment score rather than human annotation.
 - **Judge bias.** The LLM judge is itself a model, so its scores can be biased and should be read as relative, not absolute.
-- **Prompt sensitivity.** LLM outputs depend on the prompt. All Ollama calls use temperature 0 and a fixed seed (`LLM_OPTIONS` in [config.py](src/finsent/config.py)), so reruns are reproducible on the same model version and hardware.
+- **Prompt sensitivity.** LLM outputs depend on the prompt. All LLM calls use temperature 0, plus a fixed seed on Ollama ([config.py](src/finsent/config.py)), so local reruns are reproducible on the same model version and hardware. Hosted APIs do not guarantee identical answers and may update their models, so record the provider and model names with each run.
 - **API limits.** Collection is limited by the free tiers of the news APIs.
 
 ## License

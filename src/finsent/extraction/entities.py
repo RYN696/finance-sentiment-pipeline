@@ -1,7 +1,7 @@
 import json
-import ollama
 
-from finsent.config import LLM_OPTIONS, PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
+from finsent.config import PROCESSED_DIR, ENTITIES_DIR, MODEL_MISTRAL
+from finsent.llm import generate
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 from finsent.utils.parsing import extract_field, clean_risks
 
@@ -24,8 +24,7 @@ Article: {text}"""
 
 def extract_entities(text):
     prompt = PROMPT_TEMPLATE.format(text=text)
-    response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt, options=LLM_OPTIONS)
-    answer = response["response"]
+    answer = generate(prompt, model=MODEL_MISTRAL)
 
     return {
         "entreprise_detectee": extract_field(answer, "Entreprise"),

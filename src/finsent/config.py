@@ -28,16 +28,23 @@ FINANCE_LLAMA_RESULTS = SENTIMENTS_DIR / "sentiment_financellama.json"
 # Justifications
 FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
 
-# Models used
-MODEL_MISTRAL = "mistral"
-MODEL_QWEN_JUDGE = "qwen2.5:7b"
-MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
-MODEL_FINANCE_LLAMA = "martain7r/finance-llama-8b:q4_k_m"
-MODEL_LLAMA3 = "llama3.1:8b"
+# Where the LLMs run (see finsent/llm.py): "ollama" (your machine or a Kaggle GPU), "groq" or "gemini".
+# The judge can run on its own provider, e.g. generation on Ollama and judging with a larger model on Groq.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+JUDGE_PROVIDER = os.getenv("JUDGE_PROVIDER", LLM_PROVIDER)
 
-# Generation options for every Ollama call: temperature 0 makes the model pick the most likely
-# token each time, so the same prompt gives the same answer and the results can be reproduced.
-LLM_OPTIONS = {"temperature": 0, "seed": 42}
+# Model names. The defaults are Ollama names; every provider names its models differently,
+# so each one can be overridden in .env.
+MODEL_MISTRAL = os.getenv("MODEL_MISTRAL", "mistral")
+MODEL_LLAMA3 = os.getenv("MODEL_LLAMA3", "llama3.1:8b")
+MODEL_FINANCE_LLAMA = os.getenv("MODEL_FINANCE_LLAMA", "martain7r/finance-llama-8b:q4_k_m")
+MODEL_JUDGE = os.getenv("MODEL_JUDGE", "qwen2.5:7b")
+MODEL_EMBEDDINGS = "BAAI/bge-base-en-v1.5"
+
+# Temperature 0 makes the model pick the most likely token each time, so the same prompt gives
+# the same answer and results can be reproduced. The seed is only sent to Ollama.
+LLM_TEMPERATURE = 0
+LLM_SEED = 42
 
 
 POSTGRES_CONFIG = {

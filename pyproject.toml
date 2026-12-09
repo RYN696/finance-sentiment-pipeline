@@ -12,7 +12,7 @@ dependencies = [
     "beautifulsoup4",
     "feedparser",
     "numpy",
-    "ollama",
+    "openai",
     "pandas",
     "psycopg2-binary",
     "python-dotenv",

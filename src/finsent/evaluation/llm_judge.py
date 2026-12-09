@@ -1,14 +1,14 @@
-"""LLM-as-judge evaluation: a judge model (Qwen) scores each justification from 1 to 5 on 7 criteria.
+"""LLM-as-judge evaluation: a judge model (MODEL_JUDGE, Qwen 2.5 by default) scores each justification from 1 to 5 on 7 criteria.
 
 Usage (from the project root):
     python -m finsent.evaluation.llm_judge    # evaluate every justification file listed in CONFIGS
 """
 import json
 import re
-import ollama
 
-from finsent.config import (LLM_OPTIONS, EVALUATION_DIR, PROCESSED_DIR, JUSTIFICATIONS_DIR, MODEL_QWEN_JUDGE,
+from finsent.config import (EVALUATION_DIR, PROCESSED_DIR, JUSTIFICATIONS_DIR, MODEL_JUDGE, JUDGE_PROVIDER,
                             FINBERT_JUSTIFICATIONS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS)
+from finsent.llm import generate
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 
 CRITERIA = ["Faithfulness", "Relevance", "Completeness", "Clarity", "Hallucination", "Consistency", "EvidenceGrounding"]
@@ -41,8 +41,7 @@ def evaluate_justification(text, label, justification):
     Consistency: [score]
     EvidenceGrounding: [score]"""
 
-    response = ollama.generate(model=MODEL_QWEN_JUDGE, prompt=prompt, options=LLM_OPTIONS)
-    return response["response"]
+    return generate(prompt, model=MODEL_JUDGE, provider=JUDGE_PROVIDER)
 
 def extract_scores(answer):
     scores = {}

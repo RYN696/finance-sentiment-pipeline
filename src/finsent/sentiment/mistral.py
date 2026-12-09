@@ -1,7 +1,7 @@
 import json
-import ollama
 
-from finsent.config import LLM_OPTIONS, PROCESSED_DIR, MISTRAL_RESULTS, MODEL_MISTRAL
+from finsent.config import PROCESSED_DIR, MISTRAL_RESULTS, MODEL_MISTRAL
+from finsent.llm import generate
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 from finsent.utils.parsing import extract_label, extract_justification
 
@@ -22,8 +22,7 @@ Article: {text}"""
 
 def analyze_sentiment(text):
     prompt = PROMPT_TEMPLATE.format(text=text)
-    response = ollama.generate(model=MODEL_MISTRAL, prompt=prompt, options=LLM_OPTIONS)
-    return response["response"]
+    return generate(prompt, model=MODEL_MISTRAL)
 
 def run(output_path=None, resume=False):
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
