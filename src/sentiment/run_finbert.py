@@ -7,8 +7,6 @@ import torch
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, SENTIMENTS_DIR
 
-LABELS = ["positive", "negative", "neutral"]
-
 def charger_modele():
     print("Chargement du modèle FinBERT...")
     tokenizer = AutoTokenizer.from_pretrained("ProsusAI/finbert")
@@ -21,8 +19,10 @@ def analyser_sentiment(texte, tokenizer, model):
     with torch.no_grad():
         outputs = model(**inputs)
     scores = torch.nn.functional.softmax(outputs.logits, dim=1)[0].tolist()
-    resultat = {LABELS[i]: round(scores[i], 4) for i in range(len(LABELS))}
-    label_final = LABELS[scores.index(max(scores))]
+    # L'ordre des labels est lu depuis le modèle (config.id2label) au lieu d'être supposé
+    labels = [model.config.id2label[i].lower() for i in range(len(scores))]
+    resultat = {labels[i]: round(scores[i], 4) for i in range(len(labels))}
+    label_final = labels[scores.index(max(scores))]
     return label_final, resultat
 
 def run(output_path=None):
