@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 import psycopg2 
@@ -7,14 +8,15 @@ from sentence_transformers import SentenceTransformer
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from config import PROCESSED_DIR, POSTGRES_CONFIG, MODEL_EMBEDDINGS
 
-def decouper_en_chunks(texte, phrases_par_chunk=2):
+def decouper_en_phrases(texte):
+    """Découpe en phrases uniquement sur . ! ? suivis d'un espace puis d'une majuscule, d'un chiffre ou d'un guillemet.
+    Un simple split(".") coupait "$94.9 billion", "3.5%" ou "Vanguard Group Inc., and ..." en morceaux."""
+    phrases = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"“\'])', texte)
+    return [p.strip() for p in phrases if len(p.strip()) > 10]
 
-    phrases = [p.strip() for p in texte.split(".") if len(p.strip()) > 10]
-    chunks = []
-    for i in range(0, len(phrases), phrases_par_chunk):
-        chunk = ". ".join(phrases[i:i + phrases_par_chunk]) + "."
-        chunks.append(chunk)
-    return chunks
+def decouper_en_chunks(texte, phrases_par_chunk=2):
+    phrases = decouper_en_phrases(texte)
+    return [" ".join(phrases[i:i + phrases_par_chunk]) for i in range(0, len(phrases), phrases_par_chunk)]
 
 def peupler():
     with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
