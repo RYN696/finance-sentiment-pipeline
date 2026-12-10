@@ -13,7 +13,12 @@ def extract_label(response):
     return match.group(1).lower() if match else "non_detecte"
 
 def extract_justification(response):
-    match = re.search(r"Justification:\s*(.+)", response, re.IGNORECASE | re.DOTALL)
+    match = re.search(r"(?:Justification|Explanation|Reasoning|Reason)\s*:\s*(.+)", response, re.IGNORECASE | re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    # Some models (Finance-Llama) answer "Neutral\nThe article ..." with no "Justification:" prefix
+    match = re.match(r"\W*(?:Sentiment\W*)?(?:positive|negative|neutral|mixed)\b[\s.:,-]*\n\s*(.+)",
+                     response, re.IGNORECASE | re.DOTALL)
     return match.group(1).strip() if match else ""
 
 def normalize_label(label):

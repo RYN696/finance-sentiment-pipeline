@@ -95,12 +95,19 @@ def build_prompt(text, label, passages):
     return PROMPT.format(label=label, text=text, evidence=build_evidence_block(passages))
 
 
+def _clean(answer):
+    # Some models still add bold or bullet markers despite rule 14, or repeat the "Justification:" prefix
+    return strip_markdown(answer).replace("Justification:", "").strip()
+
+
 def generate_rag_justification(config, text, label, target_company, article_id=None):
     passages = search_similar_passages(text, target_company=target_company, k=5, exclude_article_id=article_id)
     prompt = build_prompt(text, label, passages)
-    answer = generate(prompt, model=config["model"])
-    # Some models still add bold or bullet markers despite rule 14
-    return strip_markdown(answer), passages
+    answer = _clean(generate(prompt, model=config["model"]))
+    if not answer:
+        # With temperature 0 the same prompt gives the same empty answer: ask again, differently
+        answer = _clean(generate(f"{prompt}\n\nWrite the justification now, in 2-3 sentences.", model=config["model"]))
+    return answer, passages
 
 
 def run(model_key, input_path=None, output_path=None, resume=False):
@@ -133,7 +140,7 @@ def run(model_key, input_path=None, output_path=None, resume=False):
             "source_name": article["source_name"],
             "entreprise_cible": article["entreprise_cible"],
             label_key: article[label_key],
-            config["output_key"]: answer.replace("Justification:", "").strip(),
+            config["output_key"]: answer,
             "evidence_used": [p["chunk_text"] for p in passages],
             "text": text
         })

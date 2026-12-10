@@ -32,6 +32,23 @@ def test_generate_rag_justification_strips_markdown(monkeypatch):
 
     for key, config in rag.MODEL_CONFIGS.items():
         answer, passages = rag.generate_rag_justification(config, "Text.", "positive", "ACME", "id-1")
-        assert answer == "Justification: Strong demand."
+        assert answer == "Strong demand."
         assert calls["search"] == ("ACME", "id-1")  # the article's own passages are excluded
         assert calls["generate"] == config["model"]
+
+
+def test_empty_answer_is_asked_again(monkeypatch):
+    answers = iter(["  ", "Demand is strong."])
+    prompts = []
+
+    def fake_generate(prompt, model):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr(rag, "search_similar_passages", lambda *args, **kwargs: [])
+    monkeypatch.setattr(rag, "generate", fake_generate)
+
+    answer, _ = rag.generate_rag_justification(rag.MODEL_CONFIGS["llama"], "Text.", "positive", "ACME")
+    assert answer == "Demand is strong."
+    assert prompts[1] != prompts[0]  # the second prompt differs, or temperature 0 would repeat the answer
+

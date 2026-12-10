@@ -12,7 +12,6 @@ Usage (from the project root):
 """
 import json
 import re
-import unicodedata
 from typing import get_args
 
 from pydantic import ValidationError
@@ -20,8 +19,9 @@ from pydantic import ValidationError
 from finsent.config import ENTITIES_RESULTS, LLM_PROVIDER, MODEL_EXTRACTION, PROCESSED_DIR
 from finsent.extraction.schema import ArticleExtraction, CompanyRole, EventType, RiskType, inline_json_schema
 from finsent.llm import generate
-from finsent.reference import company_info, find_company, normalize_name
+from finsent.reference import company_info, find_company, is_named_in, mentions_company, normalize_name
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
+from finsent.utils.text import comparable
 
 JSON_SCHEMA = inline_json_schema(ArticleExtraction)
 
@@ -30,6 +30,11 @@ MAX_ATTEMPTS = 2
 
 # A quote shorter than this proves nothing ("Apple" is in every Apple article)
 MIN_EVIDENCE_WORDS = 3
+
+# Models often skip a few words when copying a quote ("Viking Fund Management [LLC] increased"). A quote
+# still counts if at most this many article words are skipped; every word the model writes must be in the
+# article, in the same order, so a changed word or number ("rise" for "fall", "15%" for "12%") never passes.
+MAX_SKIPPED_WORDS = 3
 
 PROMPT_TEMPLATE = """You are a financial analyst extracting structured information from a news article for investors.
 The article was collected for this company: {target}
@@ -40,7 +45,8 @@ Return a JSON object with three lists:
 - "risks": risks the article explicitly states, each with a type from: {risk_types}. Use an empty list if the article states no risk. Do not add generic risks the article does not mention.
 
 Rules:
-- Every "evidence" must be an exact quote, copied word for word from the article.
+- Every "evidence" must be an exact quote of 5 to 25 words, copied character for character from the article: do not summarize, reword, shorten or add anything.
+- Write each company name as it appears in the article, without its ticker or stock exchange.
 - Only extract what the article says. Do not use outside knowledge.
 - A fund or firm that buys or sells a company's shares has the role "investor"; the company whose shares are traded is the "subject".
 - Keep descriptions short: at most 12 words.
@@ -64,21 +70,37 @@ def article_text(article):
     return f"{article['title']}\n{article.get('text') or ''}".strip()
 
 
-def _comparable(text):
-    """Lowercase letters and digits only, so quotes still match despite different quote marks,
-    spacing or punctuation."""
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
+def _found_in(piece, source):
+    """True if the piece's words appear in the source in order, with at most MAX_SKIPPED_WORDS source
+    words skipped between them."""
+    if f" {piece} " in f" {source} ":
+        return True
+    words, source_words = piece.split(), source.split()
+    for start, word in enumerate(source_words):
+        if word != words[0]:
+            continue
+        position, skipped = start, 0
+        for next_word in words[1:]:
+            position += 1
+            while position < len(source_words) and source_words[position] != next_word and skipped <= MAX_SKIPPED_WORDS:
+                position += 1
+                skipped += 1
+            if position >= len(source_words) or skipped > MAX_SKIPPED_WORDS:
+                break
+        else:
+            return True
+    return False
 
 
 def is_quoted(evidence, text):
-    """True if the evidence is copied from the text. A quote shortened with '...' must match piece by piece."""
-    pieces = [_comparable(p) for p in re.split(r"\.\.\.|…", evidence or "")]
+    """True if the evidence is copied from the text (see _found_in). Case, punctuation and quote marks
+    are ignored. A quote shortened with '...' must match piece by piece."""
+    pieces = [comparable(p) for p in re.split(r"\.\.\.|…", evidence or "")]
     pieces = [p for p in pieces if p]
     if not pieces or sum(len(p.split()) for p in pieces) < MIN_EVIDENCE_WORDS:
         return False
-    source = _comparable(text)
-    return all(p in source for p in pieces)
+    source = comparable(text)
+    return all(_found_in(p, source) for p in pieces)
 
 
 def _strip_code_fence(answer):
@@ -94,12 +116,18 @@ def _describe(error):
 
 
 def enrich(extraction, text):
-    """Links companies to the reference table, removes duplicate companies and checks every quote."""
+    """Links companies to the reference table, removes duplicate companies and companies the article
+    never names, and checks every quote.
+
+    A model told which company the article was collected for sometimes lists it even when the article
+    is about another company; its quote can still be real text from the article, so the name itself
+    must be found in the article."""
     companies, seen = [], set()
     for mention in extraction.companies:
         reference = find_company(mention.name)
         key = reference["name"] if reference else normalize_name(mention.name)
-        if key in seen:
+        named = mentions_company(reference, text) if reference else is_named_in(mention.name, text)
+        if key in seen or not named:
             continue
         seen.add(key)
         companies.append({

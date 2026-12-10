@@ -39,8 +39,17 @@ def test_extract_justification_keeps_multiline_text():
     assert extract_justification(response) == "Revenue grew.\nMargins improved."
 
 
+@pytest.mark.parametrize("response, expected", [
+    ("Sentiment: Positive\nExplanation: Sales rose.", "Sales rose."),
+    (" Neutral\n\nThe article is balanced.", "The article is balanced."),  # Finance-Llama: no prefix at all
+])
+def test_extract_justification_other_formats(response, expected):
+    assert extract_justification(response) == expected
+
+
 def test_extract_justification_missing():
     assert extract_justification("Sentiment: positive") == ""
+    assert extract_justification("Positive sentiment due to growth") == ""
 
 
 @pytest.mark.parametrize("label, expected", [

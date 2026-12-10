@@ -15,7 +15,7 @@ News APIs and RSS ─► Normalization and ─► Entity extraction ─► Senti
 ```
 
 1. **Collection.** Articles come from the Alpha Vantage News Sentiment API, Marketaux and RSS feeds.
-2. **Normalization.** Articles from every source are mapped to one schema. Exact duplicates are merged, and stories confirmed by several sources are flagged.
+2. **Normalization.** Articles from every source are mapped to one schema, with cleaned text and ISO 8601 UTC dates. Articles without usable text or that never mention the company they were collected for are removed (news APIs return many off-topic articles), and copies of the same article are merged.
 3. **Information extraction.** One structured LLM call per article returns every company it names, with its role (subject, investor, competitor…) and the sentiment of the news for that company, plus the events and the risks, each chosen from a fixed list of types. Every item comes with a quote from the article, and the code checks that the quote really appears in the text. Companies are linked to a reference table that gives their ticker and GICS sector.
 4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama.
 5. **RAG vector store.** Articles are split into sentence-level passages and embedded with `BAAI/bge-base-en-v1.5`. The passages are stored in PostgreSQL with pgvector. When retrieving evidence, the article's own passages are excluded, so it cannot cite itself.

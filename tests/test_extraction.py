@@ -61,6 +61,12 @@ def test_json_schema_sent_to_the_model_has_no_references():
     ("markets are very volatile", False),                            # not in the article
     ("TotalEnergies", False),                                         # too short to prove anything
     ("", False),
+    ("Viking Fund Management increased its stake in TotalEnergies by 12%", True),  # one article word skipped
+    ("Viking Fund increased its stake in TotalEnergies by 12% in the quarter", True),  # three skipped
+    ("Viking increased its stake in TotalEnergies by 12% in the quarter", False),     # too many skipped
+    ("Viking Fund Management LLC increased its stake in TotalEnergies by 15%", False),  # a number changed
+    ("Analysts warn that the war in the Strait of Hormuz could disrupt deliveries", False),  # a word changed
+    ("Viking Fund Management LLC strongly increased its stake", False),              # a word added
 ])
 def test_is_quoted(evidence, expected):
     assert entities.is_quoted(evidence, entities.article_text(ARTICLE)) is expected
@@ -132,3 +138,18 @@ def test_run_saves_records_and_resumes(tmp_path, monkeypatch, capsys):
 
     entities.run(output_path=output, model="m", resume=True)
     assert len(calls) == 2  # nothing left to do on resume
+
+
+def test_companies_the_article_never_names_are_removed(monkeypatch):
+    answer = json.loads(json.dumps(GOOD_ANSWER))
+    # Told the article was collected for Apple, a model may list Apple with a real quote about something else
+    answer["companies"].append({"name": "Apple", "role": "mentioned", "sentiment": "neutral",
+                                "justification": "Invented.", "evidence": "increased its stake in TotalEnergies"})
+    monkeypatch.setattr(entities, "generate", lambda prompt, model, json_schema: json.dumps(answer))
+
+    extraction, _ = entities.extract_article({**ARTICLE, "entreprise_cible": "Apple"}, model="m")
+    record = entities.build_record({**ARTICLE, "entreprise_cible": "Apple"}, extraction, None, "m")
+
+    assert "Apple" not in [c["name"] for c in extraction["companies"]]
+    assert record["target_sentiment"] is None
+

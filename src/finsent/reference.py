@@ -5,7 +5,8 @@ asked to an LLM. The aliases link the company names an LLM extracts ("Alphabet I
 Sponsored ADR") to one known company; unknown companies (investment funds, small firms) are kept unlinked. Tickers are the ones Yahoo Finance uses.
 """
 import re
-import unicodedata
+
+from finsent.utils.text import comparable
 
 # The 11 sectors of the Global Industry Classification Standard (GICS)
 GICS_SECTORS = (
@@ -50,23 +51,45 @@ _BY_NAME = {c["name"]: c for c in COMPANIES}
 
 def normalize_name(name):
     """'TotalEnergies SE Sponsored ADR' -> 'totalenergies', 'Visa Inc. Class A' -> 'visa',
-    'Johnson & Johnson' -> 'johnson johnson'."""
-    # Drop accents first: "Moët" -> "moet"
-    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    text = re.sub(r"[^a-z0-9]+", " ", text)
+    'Johnson & Johnson' -> 'johnson johnson', 'Apple (NASDAQ: AAPL)' -> 'apple'."""
+    # A ticker in parentheses is not part of the name
+    text = comparable(re.sub(r"\([^)]*\)", " ", name))
     text = re.sub(r"\bclass [a-z]\b", " ", text)
     return " ".join(w for w in text.split() if w not in _NOISE_WORDS)
 
 
 def find_company(name):
     """Returns the reference entry for a company name found in an article, or None for an unknown company.
-    The match is exact after normalization, so 'Apple Hospitality REIT' is not taken for Apple."""
+    The match is exact after normalization, so 'Apple Hospitality REIT' is not taken for Apple. A name
+    written as the ticker itself ('NVDA') also matches."""
     if not name:
         return None
     normalized = normalize_name(name)
-    return next((c for c in COMPANIES if normalized in c["aliases"]), None)
+    symbol = name.strip().lstrip("$").upper()
+    return next((c for c in COMPANIES if normalized in c["aliases"] or symbol == c["ticker"]), None)
 
 
 def company_info(target_name):
     """Reference entry for an entreprise_cible value, or None if the company is not in the table."""
     return _BY_NAME.get(target_name)
+
+
+def is_named_in(name, text):
+    """True if a company name appears in the text, compared word by word after normalization:
+    'Viking Fund Management LLC' is found in '... Viking Fund Management increased ...'."""
+    normalized = normalize_name(name or "")
+    return bool(normalized) and f" {normalized} " in f" {comparable(text)} "
+
+
+def mentions_company(entry, text):
+    """True if the text names a reference company: one of its aliases, or its ticker written as a ticker
+    ('$TTE', 'NYSE: TTE', '(TTE)'), or alone for US tickers of 3 letters or more ('XOM and JNJ'), which
+    are not ordinary words."""
+    words = f" {comparable(text)} "
+    if any(f" {alias} " in words for alias in entry["aliases"]):
+        return True
+    ticker = entry["ticker"]
+    symbol = re.escape(ticker.split(".")[0])
+    if re.search(rf"(\$|:\s?|\()({symbol})\b", text):
+        return True
+    return "." not in ticker and len(ticker) >= 3 and re.search(rf"\b{symbol}\b", text) is not None

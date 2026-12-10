@@ -21,6 +21,10 @@ COMPANIES = {
 }
 
 def collect():
+    if not API_KEY:
+        print("ERROR: the MARKETAUX_KEY key was not found. Check your .env file")
+        return []
+
     url = "https://api.marketaux.com/v1/news/all"
 
     output_path = RAW_DIR / "articles_marketaux.json"
@@ -41,8 +45,16 @@ def collect():
             "api_token": API_KEY
         }
 
-        response = requests.get(url, params=params)
-        data = response.json()
+        try:
+            response = requests.get(url, params=params, timeout=30)
+            response.raise_for_status()
+            data = response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"Network error for {company}: {e}")
+            continue
+        except ValueError:
+            print(f"Error: invalid JSON response for {company}")
+            continue
 
         if "data" in data:
             print(f"{company} ({symbol}): {len(data['data'])} articles fetched")
