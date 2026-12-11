@@ -37,15 +37,13 @@ STEPS = [
     ]),
     ("sentiment", "Sentiment classification (FinBERT, Mistral, Finance-Llama)", True, [
         ("finsent.sentiment.finbert", "run"),
-        ("finsent.sentiment.mistral", "run"),
-        ("finsent.sentiment.finance_llama", "run"),
+        ("finsent.sentiment.llm_sentiment", "run_all"),
     ]),
     ("rag", "Vector database: table creation and population (PostgreSQL + pgvector)", True, [
         ("finsent.rag.database", "build"),
     ]),
-    ("justifications", "Justification generation (Llama 3.1 with and without RAG; Mistral and Finance-Llama with RAG)", True, [
-        ("finsent.justification.llama", "run"),
-        ("finsent.justification.rag", "run_all"),
+    ("justifications", "Justification generation (Llama 3.1, Mistral, Finance-Llama; each with and without RAG)", True, [
+        ("finsent.justification.justify", "run_all"),
     ]),
     ("evaluation", "Justification evaluation by an LLM judge", True, [
         ("finsent.evaluation.llm_judge", "run_all"),

@@ -21,6 +21,7 @@ from finsent.extraction.schema import ArticleExtraction, CompanyRole, EventType,
 from finsent.llm import generate
 from finsent.reference import company_info, find_company, is_named_in, mentions_company, normalize_name
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
+from finsent.utils.parsing import strip_code_fence
 from finsent.utils.text import comparable
 
 JSON_SCHEMA = inline_json_schema(ArticleExtraction)
@@ -103,12 +104,6 @@ def is_quoted(evidence, text):
     return all(_found_in(p, source) for p in pieces)
 
 
-def _strip_code_fence(answer):
-    # Some models wrap JSON in ```json ... ``` even in JSON mode
-    match = re.match(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", answer, re.DOTALL)
-    return match.group(1) if match else answer
-
-
 def _describe(error):
     """A short, readable summary of a validation error, sent back to the model on retry."""
     parts = [f"{'.'.join(str(x) for x in e['loc']) or 'answer'}: {e['msg']}" for e in error.errors()[:3]]
@@ -154,7 +149,7 @@ def extract_article(article, model=None):
     for _ in range(MAX_ATTEMPTS):
         answer = generate(prompt, model=model, json_schema=JSON_SCHEMA)
         try:
-            extraction = ArticleExtraction.model_validate_json(_strip_code_fence(answer))
+            extraction = ArticleExtraction.model_validate_json(strip_code_fence(answer))
             return enrich(extraction, text), None
         except ValidationError as validation_error:
             error = _describe(validation_error)

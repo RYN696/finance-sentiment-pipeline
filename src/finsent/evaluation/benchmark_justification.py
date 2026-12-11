@@ -5,8 +5,9 @@ from finsent.config import EVALUATION_DIR, REPORTS_DIR
 
 CRITERIA = ["faithfulness", "relevance", "completeness", "clarity", "hallucination", "consistency", "evidencegrounding"]
 
+# Same prompt for every method: "-RAG" adds retrieved evidence, nothing else changes
 FILES = {
-    "Llama3.1": "evaluation_finbert.json",
+    "Llama3.1": "evaluation_llama.json",
     "Mistral": "evaluation_mistral.json",
     "Finance-Llama": "evaluation_financellama.json",
     "Llama3.1-RAG": "evaluation_llama_rag.json",

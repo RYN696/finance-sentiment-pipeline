@@ -6,8 +6,8 @@ Usage (from the project root):
 import json
 import re
 
-from finsent.config import (EVALUATION_DIR, PROCESSED_DIR, JUSTIFICATIONS_DIR, MODEL_JUDGE, JUDGE_PROVIDER,
-                            FINBERT_JUSTIFICATIONS, MISTRAL_RESULTS, FINANCE_LLAMA_RESULTS)
+from finsent.config import EVALUATION_DIR, JUDGE_PROVIDER, MODEL_JUDGE
+from finsent.justification import justify
 from finsent.llm import generate
 from finsent.utils.checkpoint import done_ids, load_results, parse_resume_flag, save_results
 
@@ -51,19 +51,13 @@ def extract_scores(answer):
         scores[criterion] = int(match.group(1)) if match else None
     return scores
 
-def run(justifications_path, label_key, justification_key, output_path, text_key="text", need_join=False,
+def run(justifications_path, label_key, justification_key, output_path, text_key="text",
         max_articles=None, resume=False):
     with open(justifications_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     if max_articles:
         data = data[:max_articles]
-
-    text_by_id = {}
-    if need_join:
-        with open(PROCESSED_DIR / "articles_canonical.json", "r", encoding="utf-8") as f:
-            articles = json.load(f)
-        text_by_id = {a["article_id"]: f"{a['title']} {a['text']}" for a in articles}
 
     results = load_results(output_path, resume)
     done = done_ids(results)
@@ -73,7 +67,7 @@ def run(justifications_path, label_key, justification_key, output_path, text_key
     for i, article in enumerate(data):
         if article.get("article_id") in done:
             continue
-        text = text_by_id.get(article.get("article_id")) if need_join else article.get(text_key, "")
+        text = article.get(text_key, "")
 
         answer = evaluate_justification(text, article[label_key], article[justification_key])
         scores = extract_scores(answer)
@@ -97,52 +91,19 @@ def run(justifications_path, label_key, justification_key, output_path, text_key
     return results
 
 
-# The 6 justification methods compared in the benchmark (benchmark_justification.FILES reads
-# evaluation_<name>.json). Only the first 100 articles of each are judged, to limit judge calls.
-# The sentiment files do not store the full article, so their text is joined from articles_canonical.json.
+# The 6 justification methods compared in the benchmark: 3 models, each without and with RAG, all written
+# with the same prompt (justification/justify.py). benchmark_justification.FILES reads
+# evaluation_<name>.json. Only the first 100 articles of each are judged, to limit judge calls; every
+# file lists the articles in the same order, so the 6 methods are judged on the same articles.
 CONFIGS = [
-    {   # Llama 3.1 explaining the FinBERT labels, without RAG
-        "name": "finbert",
-        "path": FINBERT_JUSTIFICATIONS,
-        "label_key": "finbert_label",
-        "justification_key": "finbert_justification",
-        "need_join": False
-    },
-    {   # Mistral's own justification, written with its sentiment label
-        "name": "mistral",
-        "path": MISTRAL_RESULTS,
-        "label_key": "mistral_label",
-        "justification_key": "mistral_justification",
-        "need_join": True
-    },
-    {   # Finance-Llama's own justification, written with its sentiment label
-        "name": "financellama",
-        "path": FINANCE_LLAMA_RESULTS,
-        "label_key": "financellama_label",
-        "justification_key": "financellama_justification",
-        "need_join": True
-    },
     {
-        "name": "llama_rag",
-        "path": JUSTIFICATIONS_DIR / "llama3.1_justifications_rag.json",
-        "label_key": "finbert_label",
-        "justification_key": "llama_justification_rag",
-        "need_join": False
-    },
-    {
-        "name": "mistral_rag",
-        "path": JUSTIFICATIONS_DIR / "mistral_justifications_rag.json",
-        "label_key": "mistral_label",
-        "justification_key": "mistral_justification_rag",
-        "need_join": False
-    },
-    {
-        "name": "financellama_rag",
-        "path": JUSTIFICATIONS_DIR / "financellama_justifications_rag.json",
-        "label_key": "financellama_label",
-        "justification_key": "financellama_justification_rag",
-        "need_join": False
-    },
+        "name": f"{model_key}{justify.suffix(mode)}",
+        "path": justify.output_path(model_key, mode),
+        "label_key": config["label_key"],
+        "justification_key": justify.output_key(model_key, mode),
+    }
+    for model_key, config in justify.MODEL_CONFIGS.items()
+    for mode in justify.MODES
 ]
 
 
@@ -159,7 +120,6 @@ def run_all(resume=False):
             label_key=cfg["label_key"],
             justification_key=cfg["justification_key"],
             output_path=output_path,
-            need_join=cfg["need_join"],
             max_articles=100,
             resume=resume
         )

@@ -17,9 +17,9 @@ News APIs and RSS ─► Normalization and ─► Entity extraction ─► Senti
 1. **Collection.** Articles come from the Alpha Vantage News Sentiment API, Marketaux and RSS feeds.
 2. **Normalization.** Articles from every source are mapped to one schema, with cleaned text and ISO 8601 UTC dates. Articles without usable text or that never mention the company they were collected for are removed (news APIs return many off-topic articles), and copies of the same article are merged.
 3. **Information extraction.** One structured LLM call per article returns every company it names, with its role (subject, investor, competitor…) and the sentiment of the news for that company, plus the events and the risks, each chosen from a fixed list of types. Every item comes with a quote from the article, and the code checks that the quote really appears in the text. Companies are linked to a reference table that gives their ticker and GICS sector.
-4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama.
+4. **Sentiment classification.** Each article is labelled positive, negative or neutral by FinBERT, Mistral and Finance-Llama. The two LLMs get the same prompt and answer in the same JSON schema, so the comparison only changes the model.
 5. **RAG vector store.** Articles are split into sentence-level passages and embedded with `BAAI/bge-base-en-v1.5`. The passages are stored in PostgreSQL with pgvector. When retrieving evidence, the article's own passages are excluded, so it cannot cite itself.
-6. **Justifications.** An LLM explains each predicted label, with and without retrieved evidence.
+6. **Justifications.** Llama 3.1 (explaining the FinBERT labels), Mistral and Finance-Llama explain each predicted label, each with and without retrieved evidence. All six methods share one prompt; with RAG, only the evidence block is filled, so the benchmark measures the effect of the evidence alone.
 7. **Evaluation.** An LLM judge (Qwen 2.5 by default) scores each justification on seven criteria (faithfulness, relevance, completeness, clarity, hallucination, consistency, evidence grounding).
 8. **Dashboard.** A Streamlit app presents the benchmarks, the sentiment distribution and a news feed with the extracted entities.
 
@@ -187,16 +187,15 @@ python -m finsent.extraction.entities
 
 # Sentiment classification -> data/sentiments/
 python -m finsent.sentiment.finbert
-python -m finsent.sentiment.mistral
-python -m finsent.sentiment.finance_llama
+python -m finsent.sentiment.llm_sentiment                         # Mistral and Finance-Llama
+python -m finsent.sentiment.llm_sentiment --model financellama    # or mistral
 
 # RAG vector store (creates the table and inserts the passages)
 python -m finsent.rag.database
 
 # Justifications
-python -m finsent.justification.llama
-python -m finsent.justification.rag                  # all models
-python -m finsent.justification.rag --model mistral  # or llama, financellama
+python -m finsent.justification.justify                               # all models, with and without RAG
+python -m finsent.justification.justify --model mistral --mode rag    # models: llama, mistral, financellama; modes: plain, rag
 
 # Evaluation -> data/evaluation/ and data/reports/
 python -m finsent.evaluation.llm_judge
@@ -212,7 +211,7 @@ streamlit run dashboard/app.py
 
 ## Tests
 
-The unit tests cover parsing of model answers, sentence chunking, the LLM client (with a fake HTTP server), resuming runs, the information extraction (schema, company linking, quote checks), the RAG prompt, extraction of the judge's scores and the benchmark metrics. They need no LLM, no API key and no PostgreSQL.
+The unit tests cover parsing of model answers, sentence chunking, the LLM client (with a fake HTTP server), resuming runs, the information extraction (schema, company linking, quote checks), the shared sentiment and justification prompts, extraction of the judge's scores and the benchmark metrics. They need no LLM, no API key and no PostgreSQL.
 
 ```bash
 pip install -e ".[dev]"

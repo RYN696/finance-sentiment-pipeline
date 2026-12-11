@@ -20,16 +20,13 @@ REPORTS_DIR = DATA_DIR / "reports"
 # Raw files
 ARTICLES_ALPHAVANTAGE = RAW_DIR / "articles_alphavantage.json"
 
-# Sentiment results (one file per model; the LLM files also hold each model's own justification)
+# Sentiment results (one file per model; the LLM files also hold the justification written with the label)
 FINBERT_RESULTS = SENTIMENTS_DIR / "sentiment_finbert.json"
 MISTRAL_RESULTS = SENTIMENTS_DIR / "sentiment_mistral.json"
 FINANCE_LLAMA_RESULTS = SENTIMENTS_DIR / "sentiment_financellama.json"
 
 # Information extraction: companies (role, sentiment), events and risks for each article
 ENTITIES_RESULTS = ENTITIES_DIR / "entities.json"
-
-# Justifications
-FINBERT_JUSTIFICATIONS = JUSTIFICATIONS_DIR / "finbert_justifications.json"
 
 # Where the LLMs run (see finsent/llm.py): "ollama" (your machine or a Kaggle GPU), "groq" or "gemini".
 # The judge can run on its own provider, e.g. generation on Ollama and judging with a larger model on Groq.

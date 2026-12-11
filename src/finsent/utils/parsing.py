@@ -35,3 +35,9 @@ def normalize_label(label):
 
 def strip_markdown(text):
     return text.replace("**", "").replace("*", "")
+
+
+def strip_code_fence(answer):
+    """Some models wrap JSON in ```json ... ``` even in JSON mode."""
+    match = re.match(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", answer, re.DOTALL)
+    return match.group(1) if match else answer

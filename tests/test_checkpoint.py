@@ -1,6 +1,6 @@
 import json
 
-from finsent.sentiment import mistral
+from finsent.sentiment import llm_sentiment
 from finsent.utils.checkpoint import done_ids, load_results, save_results
 
 
@@ -34,19 +34,19 @@ def make_articles(processed_dir, ids):
 
 def test_mistral_run_resume_only_processes_missing_articles(tmp_path, monkeypatch):
     make_articles(tmp_path / "processed", ["a", "b", "c"])
-    monkeypatch.setattr(mistral, "PROCESSED_DIR", tmp_path / "processed")
+    monkeypatch.setattr(llm_sentiment, "PROCESSED_DIR", tmp_path / "processed")
     calls = []
 
-    def fake_model(text):
+    def fake_classify(text, model):
         calls.append(text)
-        return "Sentiment: positive\nJustification: fake."
-    monkeypatch.setattr(mistral, "analyze_sentiment", fake_model)
+        return "answer", "positive", "fake."
+    monkeypatch.setattr(llm_sentiment, "classify", fake_classify)
 
     output = tmp_path / "sentiment_mistral.json"
     # An interrupted run that saved article "a" only
     save_results([{"article_id": "a", "mistral_label": "negative"}], output)
 
-    results = mistral.run(output_path=output, resume=True)
+    results = llm_sentiment.run("mistral", output_path=output, resume=True)
 
     assert calls == ["Title b Body.", "Title c Body."]
     assert [r["article_id"] for r in results] == ["a", "b", "c"]
@@ -56,12 +56,12 @@ def test_mistral_run_resume_only_processes_missing_articles(tmp_path, monkeypatc
 
 def test_mistral_run_without_resume_redoes_everything(tmp_path, monkeypatch):
     make_articles(tmp_path / "processed", ["a", "b"])
-    monkeypatch.setattr(mistral, "PROCESSED_DIR", tmp_path / "processed")
-    monkeypatch.setattr(mistral, "analyze_sentiment", lambda text: "Sentiment: neutral")
+    monkeypatch.setattr(llm_sentiment, "PROCESSED_DIR", tmp_path / "processed")
+    monkeypatch.setattr(llm_sentiment, "classify", lambda text, model: ("answer", "neutral", ""))
 
     output = tmp_path / "sentiment_mistral.json"
     save_results([{"article_id": "a", "mistral_label": "negative"}], output)
 
-    results = mistral.run(output_path=output)
+    results = llm_sentiment.run("mistral", output_path=output)
 
     assert [(r["article_id"], r["mistral_label"]) for r in results] == [("a", "neutral"), ("b", "neutral")]
