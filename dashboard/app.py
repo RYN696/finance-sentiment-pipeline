@@ -43,7 +43,7 @@ st.markdown(
     """
     <div class="dashboard-header">
         <h1 class="dashboard-title">
-            <span class="brand-gradient">Keyrus</span> <span class="brand-ai">AI</span> Intelligence Dashboard
+            <span class="brand-gradient">Financial News</span> Intelligence Dashboard
         </h1>
         <p class="dashboard-subtitle">Financial News • Sentiment Analysis • Benchmarking</p>
     </div>

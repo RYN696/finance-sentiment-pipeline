@@ -12,8 +12,6 @@ def get_base64_image(image_path):
     return ""
 
 def sidebar_content():
-    logo_path = Path(__file__).resolve().parent / "logos" / "keyrus_ai.png"
-    st.image(str(logo_path), width="stretch")
     st.markdown('<div class="nav-item-active">Overview</div>', unsafe_allow_html=True)
 
 def companies_carousel():
@@ -178,19 +176,17 @@ def rag_benchmark_table(df):
 
 
 def sentiment_distribution_chart(df):
-    """Builds a compact Plotly donut chart in the official Keyrus logo colors"""
+    """Builds a compact Plotly donut chart of the three sentiment classes"""
     st.markdown("##### Native Sentiment Distribution")
     
     if df.empty:
         st.info("No sentiment data available.")
         return
 
-    # KEYRUS LOGO COLORS: navy blue, bright blue, orange
-    # Mapped to the 3 sentiment classes
     color_map = {
-        "Positive": "#53D4FF",  # Navy blue (main Keyrus color)
-        "Neutral": "#e78300",   # Bright blue (secondary Keyrus color)
-        "Negative": "#c34517"   # Orange (Keyrus accent color)
+        "Positive": "#53D4FF",
+        "Neutral": "#e78300",
+        "Negative": "#c34517"
     }
 
     fig = px.pie(

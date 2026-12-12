@@ -111,7 +111,7 @@ header {visibility: hidden; height: 0px !important;}
     line-height: 1.2 !important;
 }
 
-/* Color gradient for "Keyrus" (blue -> orange/red, as in the logo) */
+/* Color gradient for the first words of the title (blue -> orange) */
 .brand-gradient {
     background: linear-gradient(135deg, #0d6ac8 0%, #7bcadd 50%, #f97316 100%) !important;
     background-clip: text !important;
@@ -120,10 +120,6 @@ header {visibility: hidden; height: 0px !important;}
     display: inline-block;
 }
 
-/* Solid color for "AI" */
-.brand-ai {
-    color: #f97316 !important; /* Logo orange */
-}
 
 .dashboard-subtitle {
     font-size: 14px !important;

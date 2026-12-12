@@ -227,4 +227,4 @@ pytest
 
 ## License
 
-No license has been declared for this repository yet.
+The code is released under the [MIT License](LICENSE). The article titles and summaries in `data/` belong to their publishers; they are included only so the results can be reproduced.

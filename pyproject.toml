@@ -7,6 +7,8 @@ name = "finsent"
 version = "0.1.0"
 description = "Financial news sentiment analysis: FinBERT vs local LLMs, RAG-grounded justifications and LLM-as-judge evaluation"
 readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Rayen Ghrairi"}]
 requires-python = ">=3.10"
 dependencies = [
     "beautifulsoup4",
