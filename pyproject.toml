@@ -28,7 +28,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dashboard = ["plotly", "streamlit"]
-dev = ["pytest"]
+# httpx fakes the LLM server in tests/test_llm.py
+dev = ["httpx", "pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

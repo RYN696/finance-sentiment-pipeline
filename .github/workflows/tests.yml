@@ -9,19 +9,24 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
 
-      # The CPU build of PyTorch is much smaller than the default GPU build, and the tests need no GPU
+      # The CPU build of PyTorch is much smaller than the default GPU build, and the tests need no GPU.
+      # Same version as in requirements.txt, so the next step keeps it.
       - name: Install PyTorch (CPU)
-        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+        run: pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
 
+      # The pinned versions the project runs with, not the latest releases, so a new release of a
+      # dependency cannot break the tests without a change in this repository
       - name: Install the project
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -r requirements.txt
+          pip install -e . --no-deps
 
       # The tests use fake models: no LLM, API key or database is needed
       - name: Run the tests
