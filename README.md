@@ -1,5 +1,8 @@
 # Finance Sentiment Pipeline
 
+[![Tests](https://github.com/RYN696/finance-sentiment-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/RYN696/finance-sentiment-pipeline/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 An end-to-end pipeline that collects financial news, classifies the sentiment of each article toward a target company, and explains each prediction in natural language. It compares a finance-specific encoder (FinBERT) with local LLMs (Mistral, Finance-Llama). It also tests whether retrieval-augmented generation (RAG) produces better-grounded explanations.
 
 The LLMs run on any OpenAI-compatible provider, chosen in `.env`: [Ollama](https://ollama.com) on your own machine or a free cloud GPU, or a hosted API (Groq, Gemini). The vector store is PostgreSQL with pgvector.
